@@ -1,0 +1,98 @@
+<template>
+  <view class="jui-avatar" :class="juiAvatar" :style="rootStyle">
+    <slot />
+    <image
+      v-if="$slots.default == null && showImage"
+      class="jui-avatar-image"
+      :class="juiAvatarImage"
+      :src="src"
+      :mode="imageMode"
+      @error="onImageError"
+    />
+    <text
+      v-else-if="$slots.default == null && showText"
+      class="jui-avatar-text"
+      :class="juiAvatarText"
+      :style="textStyle"
+    >{{ text }}</text>
+  </view>
+</template>
+
+<script setup lang="uts">
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: ['jui-avatar', 'jui-avatar-image', 'jui-avatar-text']
+})
+
+const props = withDefaults(defineProps<{
+  src?: string
+  text?: string
+  size?: number
+  shape?: string
+  fit?: string
+  juiAvatar?: string
+  juiAvatarImage?: string
+  juiAvatarText?: string
+}>(), {
+  src: '',
+  text: '',
+  size: 40,
+  shape: 'circle',
+  fit: 'cover',
+  juiAvatar: '',
+  juiAvatarImage: '',
+  juiAvatarText: ''
+})
+
+const emit = defineEmits<{
+  (e: 'error'): void
+}>()
+
+const broken = ref<boolean>(false)
+
+const showImage = computed<boolean>(() => props.src.length > 0 && !broken.value)
+const showText = computed<boolean>(() => !showImage.value && props.text.length > 0)
+
+const imageMode = computed<string>(() => {
+  if (props.fit === 'contain') return 'aspectFit'
+  if (props.fit === 'fill') return 'scaleToFill'
+  return 'aspectFill'
+})
+
+const rootStyle = computed<string>(() => {
+  const radius = props.shape === 'square' ? '4px' : '9999px'
+  return 'width:' + props.size + 'px;height:' + props.size + 'px;border-radius:' + radius + ';'
+})
+
+const textStyle = computed<string>(() => {
+  const fontSize = Math.round(props.size * 0.4)
+  return 'font-size:' + fontSize + 'px;'
+})
+
+function onImageError(): void {
+  if (!broken.value) {
+    broken.value = true
+    emit('error')
+  }
+}
+</script>
+
+<style>
+.jui-avatar {
+  background-color: var(--jui-avatar-bg, #E8ECF3);
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.jui-avatar-image {
+  width: 100%;
+  height: 100%;
+}
+.jui-avatar-text {
+  color: var(--jui-avatar-color, #6B7280);
+  font-weight: var(--jui-font-weight-medium, 500);
+  line-height: 1;
+  text-align: center;
+}
+</style>

@@ -1,0 +1,138 @@
+<template>
+  <view class="jui-progress" :class="juiProgress">
+    <view class="jui-progress-track" :class="juiProgressTrack" :style="trackStyle">
+      <view
+        ref="barRef"
+        class="jui-progress-bar"
+        :class="juiProgressBar"
+        :style="barStyle"
+      />
+    </view>
+    <text
+      v-if="showText"
+      class="jui-progress-text"
+      :class="juiProgressText"
+    >{{ displayText }}</text>
+  </view>
+</template>
+
+<script setup lang="uts">
+import { useJuiConfig } from '../../composables/use-jui-config'
+import { animateScaleX, DURATION_BASE } from '../../motion'
+
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: [
+    'jui-progress',
+    'jui-progress-track',
+    'jui-progress-bar',
+    'jui-progress-text'
+  ]
+})
+
+const props = withDefaults(defineProps<{
+  percentage?: number
+  showText?: boolean
+  strokeWidth?: number
+  active?: boolean
+  juiProgress?: string
+  juiProgressTrack?: string
+  juiProgressBar?: string
+  juiProgressText?: string
+}>(), {
+  percentage: 0,
+  showText: false,
+  strokeWidth: 6,
+  active: false,
+  juiProgress: '',
+  juiProgressTrack: '',
+  juiProgressBar: '',
+  juiProgressText: ''
+})
+
+const emit = defineEmits<{
+  (e: 'change', value: number): void
+  (e: 'finish'): void
+}>()
+
+const config = useJuiConfig()
+const barRef = ref<UniElement | null>(null)
+
+const clamped = ref<number>(0)
+const displayText = ref<string>('0%')
+let finishedEmitted = false
+
+const trackStyle = computed<string>(() => 'height:' + props.strokeWidth + 'px;')
+const barStyle = computed<string>(() => 'transform:scaleX(' + (clamped.value / 100) + ');')
+
+function clamp(v: number): number {
+  if (v < 0) return 0
+  if (v > 100) return 100
+  return v
+}
+
+function run(from: number, to: number): void {
+  clamped.value = to
+  displayText.value = to + '%'
+  if (props.active && barRef.value != null) {
+    animateScaleX(barRef.value, from / 100, to / 100, DURATION_BASE, config.motion)
+  }
+  emit('change', to)
+  if (to >= 100 && !finishedEmitted) {
+    finishedEmitted = true
+    emit('finish')
+  } else if (to < 100) {
+    finishedEmitted = false
+  }
+}
+
+onMounted(() => {
+  const target = clamp(props.percentage)
+  if (props.active) {
+    clamped.value = 0
+    displayText.value = '0%'
+    // 下一帧推进，保证起始 transform 已生效
+    setTimeout(() => { run(0, target) }, 20)
+  } else {
+    clamped.value = target
+    displayText.value = target + '%'
+  }
+})
+
+watch(() => props.percentage, (next: number) => {
+  const target = clamp(next)
+  const from = clamped.value
+  run(from, target)
+})
+
+onUnmounted(() => {
+  barRef.value = null
+})
+</script>
+
+<style>
+.jui-progress {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+}
+.jui-progress-track {
+  flex: 1;
+  background-color: var(--jui-progress-track, #E8ECF3);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+.jui-progress-bar {
+  width: 100%;
+  height: 100%;
+  background-color: var(--jui-progress-bar, #2F62E5);
+  border-radius: 9999px;
+  transform-origin: left center;
+}
+.jui-progress-text {
+  margin-left: 8px;
+  font-size: var(--jui-font-size-sm, 13px);
+  color: var(--jui-color-text-secondary, #6B7280);
+  line-height: var(--jui-line-height-md, 20px);
+}
+</style>

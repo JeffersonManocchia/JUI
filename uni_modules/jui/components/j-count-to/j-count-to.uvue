@@ -1,0 +1,141 @@
+<template>
+  <text class="jui-count-to" :class="juiCountTo">{{ displayText }}</text>
+</template>
+
+<script setup lang="uts">
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: ['jui-count-to']
+})
+
+const props = withDefaults(defineProps<{
+  value?: number
+  startVal?: number
+  duration?: number
+  decimals?: number
+  separator?: string
+  autoPlay?: boolean
+  juiCountTo?: string
+}>(), {
+  value: 0,
+  startVal: 0,
+  duration: 1200,
+  decimals: 0,
+  separator: ',',
+  autoPlay: true,
+  juiCountTo: ''
+})
+
+const emit = defineEmits<{
+  (e: 'change', value: number): void
+  (e: 'finish', value: number): void
+}>()
+
+const displayText = ref<string>('0')
+
+let rafId: number = 0
+let running = false
+let startTime = 0
+let from = 0
+let to = 0
+
+function format(n: number): string {
+  const fixed = n.toFixed(props.decimals)
+  const parts = fixed.split('.')
+  let intPart = parts[0]
+  if (props.separator.length > 0) {
+    const regex = /\B(?=(\d{3})+(?!\d))/g
+    intPart = intPart.replace(regex, props.separator)
+  }
+  if (parts.length > 1) return intPart + '.' + parts[1]
+  return intPart
+}
+
+function apply(n: number): void {
+  displayText.value = format(n)
+  emit('change', n)
+}
+
+// 减速曲线 1-(1-t)^3：单调、末端精确、无超调（动效 v2）
+function ease(t: number): number {
+  return 1 - Math.pow(1 - t, 3)
+}
+
+function frame(now: number): void {
+  if (!running) return
+  const elapsed = now - startTime
+  let t = props.duration > 0 ? elapsed / props.duration : 1
+  if (t >= 1) t = 1
+  const current = from + (to - from) * ease(t)
+  apply(t >= 1 ? to : current)
+  if (t >= 1) {
+    running = false
+    rafId = 0
+    emit('finish', to)
+    return
+  }
+  rafId = requestAnimationFrame(frame)
+}
+
+function cancel(): void {
+  running = false
+  if (rafId !== 0) {
+    cancelAnimationFrame(rafId)
+    rafId = 0
+  }
+}
+
+function start(): void {
+  cancel()
+  from = props.startVal
+  to = props.value
+  apply(from)
+  if (props.duration <= 0 || from === to) {
+    apply(to)
+    emit('finish', to)
+    return
+  }
+  running = true
+  startTime = 0
+  rafId = requestAnimationFrame((now: number) => {
+    startTime = now
+    frame(now)
+  })
+}
+
+function reset(): void {
+  cancel()
+  apply(props.startVal)
+}
+
+onMounted(() => {
+  if (props.autoPlay) {
+    start()
+  } else {
+    apply(props.value)
+  }
+})
+
+watch(() => props.value, (next: number) => {
+  if (props.autoPlay) {
+    start()
+  } else {
+    apply(next)
+  }
+})
+
+onUnmounted(() => {
+  cancel()
+})
+
+defineExpose({ start, reset })
+</script>
+
+<style>
+.jui-count-to {
+  font-size: var(--jui-font-size-display, 28px);
+  color: var(--jui-color-text, #1F2430);
+  font-weight: var(--jui-font-weight-medium, 500);
+  line-height: var(--jui-line-height-xl, 28px);
+}
+</style>
