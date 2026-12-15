@@ -1,0 +1,147 @@
+/* JUI Design Tokens v1.0 - flat literals only.
+   App platform does not support --a: var(--b) or var() inside fallback values.
+   Usage: @import "@/uni_modules/jui/styles/tokens.css"; in App.vue */
+
+page {
+  --jui-color-bg: #F7F8FA;
+  --jui-color-surface: #FFFFFF;
+  --jui-color-surface-muted: #F1F3F6;
+  --jui-color-surface-hover: #F6F8FB;
+  --jui-color-text: #1F2430;
+  --jui-color-text-secondary: #5B6472;
+  --jui-color-text-tertiary: #9AA3B2;
+  --jui-color-text-inverse: #FFFFFF;
+  --jui-color-text-disabled: #B7BEC9;
+  --jui-color-border: #E4E7ED;
+  --jui-color-border-strong: #C9CFD9;
+  --jui-color-primary: #2F62E5;
+  --jui-color-primary-hover: #2855CC;
+  --jui-color-primary-active: #2146AB;
+  --jui-color-primary-bg: #EDF3FF;
+  --jui-color-primary-border: #C7D7FF;
+  --jui-color-success: #16A36A;
+  --jui-color-success-bg: #E8F7F0;
+  --jui-color-warning: #E89B18;
+  --jui-color-warning-bg: #FFF6E5;
+  --jui-color-danger: #E5484D;
+  --jui-color-danger-bg: #FDEEF0;
+  --jui-color-overlay: rgba(15, 23, 42, 0.45);
+
+  --jui-font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  --jui-font-size-xs: 12px;
+  --jui-font-size-sm: 13px;
+  --jui-font-size-md: 14px;
+  --jui-font-size-lg: 16px;
+  --jui-font-size-xl: 18px;
+  --jui-font-size-xxl: 22px;
+  --jui-font-size-display: 28px;
+  --jui-font-weight-regular: 400;
+  --jui-font-weight-medium: 500;
+  --jui-font-weight-semibold: 600;
+  --jui-line-height-xs: 16px;
+  --jui-line-height-sm: 18px;
+  --jui-line-height-md: 20px;
+  --jui-line-height-lg: 24px;
+  --jui-line-height-xl: 28px;
+
+  --jui-space-0: 0;
+  --jui-space-1: 4px;
+  --jui-space-2: 8px;
+  --jui-space-3: 12px;
+  --jui-space-4: 16px;
+  --jui-space-5: 24px;
+  --jui-space-6: 32px;
+  --jui-space-7: 48px;
+
+  --jui-radius-xs: 4px;
+  --jui-radius-sm: 6px;
+  --jui-radius-md: 8px;
+  --jui-radius-lg: 12px;
+  --jui-radius-xl: 16px;
+  --jui-radius-pill: 999px;
+
+  --jui-border-width: 1px;
+  --jui-border-width-strong: 2px;
+  --jui-shadow-1: 0 2px 8px rgba(31, 36, 48, 0.08);
+  --jui-shadow-2: 0 8px 24px rgba(31, 36, 48, 0.12);
+  --jui-shadow-focus: 0 0 0 3px rgba(47, 98, 229, 0.18);
+
+  --jui-z-sticky: 100;
+  --jui-z-dropdown: 1000;
+  --jui-z-overlay: 1100;
+  --jui-z-popup: 1200;
+  --jui-z-toast: 1300;
+  --jui-z-modal: 1400;
+
+  --jui-duration-tap: 120ms;
+  --jui-duration-fast: 140ms;
+  --jui-duration-base: 200ms;
+  --jui-duration-reveal: 240ms;
+  --jui-duration-loop: 1200ms;
+  --jui-ease-decelerate: cubic-bezier(0.22, 1, 0.36, 1);
+  --jui-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --jui-ease-breathe: cubic-bezier(0.4, 0, 0.6, 1);
+  --jui-opacity-disabled: 0.5;
+
+  --jui-size-xs: 24px;
+  --jui-size-sm: 28px;
+  --jui-size-md: 36px;
+  --jui-size-lg: 44px;
+  --jui-size-xl: 52px;
+  --jui-touch-min: 44px;
+  --jui-icon-sm: 14px;
+  --jui-icon-md: 18px;
+  --jui-icon-lg: 24px;
+
+  --jui-card-bg: #FFFFFF;
+  --jui-card-border: #E4E7ED;
+  --jui-search-bg: #F1F3F6;
+  --jui-tabs-indicator-color: #2F62E5;
+  --jui-tabs-track-color: #E4E7ED;
+  --jui-divider-color: #E4E7ED;
+  --jui-skeleton-base: #EEF1F5;
+  --jui-skeleton-sheen: #F4F6F9;
+  --jui-swipe-action-width: 80px;
+  --jui-swipe-action-danger: #E5484D;
+  --jui-read-more-link: #2F62E5;
+  --jui-empty-icon-color: #C9CFD9;
+}
+
+.jui-theme-dark {
+  --jui-color-bg: #14161A;
+  --jui-color-surface: #1E2128;
+  --jui-color-surface-muted: #272B34;
+  --jui-color-surface-hover: #2E333D;
+  --jui-color-text: #F5F7FA;
+  --jui-color-text-secondary: #AAB2C0;
+  --jui-color-text-tertiary: #7B8494;
+  --jui-color-text-inverse: #10131A;
+  --jui-color-text-disabled: #5A6270;
+  --jui-color-border: #303541;
+  --jui-color-border-strong: #434A57;
+  --jui-color-primary: #7FA2FF;
+  --jui-color-primary-hover: #9AB5FF;
+  --jui-color-primary-active: #6689E8;
+  --jui-color-primary-bg: #1C2A4D;
+  --jui-color-primary-border: #314676;
+  --jui-color-success: #4ADE80;
+  --jui-color-success-bg: #14342A;
+  --jui-color-warning: #F6C56B;
+  --jui-color-warning-bg: #3A2E16;
+  --jui-color-danger: #FF7B81;
+  --jui-color-danger-bg: #3D1E22;
+  --jui-color-overlay: rgba(0, 0, 0, 0.60);
+
+  --jui-card-bg: #1E2128;
+  --jui-card-border: #303541;
+  --jui-search-bg: #272B34;
+  --jui-tabs-indicator-color: #7FA2FF;
+  --jui-tabs-track-color: #303541;
+  --jui-divider-color: #303541;
+  --jui-skeleton-base: #2B3039;
+  --jui-skeleton-sheen: #333944;
+  --jui-swipe-action-width: 80px;
+  --jui-swipe-action-danger: #FF7B81;
+  --jui-read-more-link: #7FA2FF;
+  --jui-empty-icon-color: #434A57;
+}

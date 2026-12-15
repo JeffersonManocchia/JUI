@@ -1,0 +1,171 @@
+# JUI
+
+> 面向 **uni-app x 蒸汽模式（Vapor）** 的轻量业务组件库。补齐 uni-ui x 的组件空缺，沿用年轻、克制的视觉语言，把性能约束写进每一个组件。
+
+**当前状态**：P0 十个组件已实现 · Vapor-only · MIT · v0.1.0
+
+---
+
+## JUI (English)
+
+JUI is a lightweight business component library for **uni-app x Vapor**. It fills the gaps left by the built-in uni-ui x set — cards, search bars, steps, empty states, skeletons, swipe actions — with a clean, youth-oriented visual language and the same performance discipline as the framework itself.
+
+- Vapor-only, Vue 3 Composition API; no VDOM mode, no native UTS components
+- One source, two consumption paths: easycom on-demand by default, `app.use(JUI)` for configuration only
+- Token-based theming with light/dark values and CSS-variable overrides
+- One motion language — **Crisp & Certain**: directional, fast-start, deterministic, no overshoot
+- 10 P0 components implemented, with per-component docs and a runnable demo project
+
+MIT licensed. Details in the Chinese sections below.
+
+---
+
+## 为什么做这套库
+
+uni-app x 自带组件覆盖基础场景，但业务开发中常用的卡片、搜索栏、步骤条、空状态、骨架屏、左滑操作等仍需自行实现。uv-ui 的组件语义与视觉节奏更贴近业务，但其官方版本不支持 uni-app x，第三方移植版又带来许可、维护与版本耦合成本。
+
+JUI 的做法是：**参考 uv-ui 的组件语义与视觉节奏，在 uni-app x Vapor 下自研实现**，不做代码照搬。库名与前缀为 `JUI` / `j-`，保持纯 uvue，不引入原生 UTS 组件。
+
+## 核心特性
+
+1. **双安装，同源实现**
+   默认走 easycom 按需引入，模板写 `<j-card>` 即可，未使用的组件不进产物；`app.use(JUI, options)` 只注入全局配置，不批量注册组件。两条路径共用同一份 `j-xxx.uvue`。
+
+2. **可量化的性能纪律**
+   每个组件标注 DOM 预算；可拍平的 `view/text` 一律 `flatten`；手势跟手用 `UniElement.style.setProperty` 跳过 Vue diff；动画只改 `transform` / `opacity`，集中在 `motion.uts`，不在组件内复制关键帧。
+
+3. **统一的设计系统**
+   全局 Token → 组件 Token → 实例级 CSS 变量覆盖。亮/暗双套字面量令牌，所有 `var()` 带兜底值；组件内不写死颜色和文案，根节点吃 `class/style`，子节点走 `externalClass`。
+
+4. **明确的动效语言：Crisp & Certain（利落落位）**
+   单向、快起、确定。禁用 back / elastic / spring 与一切「越过目标再修正」的曲线；精致感由辅助元素 40ms 错峰淡入提供。支持 `full` / `reduced` / `none` 三档。
+
+5. **面向发布而非演示**
+   插件市场与 npm 双通道同源规划，逐组件 README、示例工程、工程契约与动效规范齐备。
+
+## 预览
+
+以下为仓库内 HTML 文件。代码托管平台不会渲染 HTML，请在本地用浏览器打开：
+
+- `docs/JUI-P0-GALLERY.html` — 10 个组件的视觉与手感复刻，含亮暗切换与 DOM 预算标注
+- `docs/JUI-INTERACTION-DEMO.html` — 六类动效的交互示例与曲线对比
+- `docs/JUI-P0-VISUAL-DRAFT.html` — 早期视觉方案留档
+
+> 以上 HTML 用于审阅审美与手感，不是组件运行时。真实源码见 `uni_modules/jui/components/`。
+
+## 安装
+
+### uni_modules（推荐）
+
+将 `uni_modules/jui` 目录复制到项目 `uni_modules/` 下，或在 HBuilderX 中导入该插件。若 easycom 未自动识别，在 `pages.json` 声明：
+
+```json
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^j-(.*)": "uni_modules/jui/components/j-$1/j-$1.uvue"
+    }
+  }
+}
+```
+
+模板中直接使用，不需要 `import`，也不需要 `app.use`：
+
+```html
+<j-card title="订单概览" subtitle="今日 12 笔">
+  <text>卡片正文</text>
+</j-card>
+```
+
+### npm
+
+npm 发布规划中。发布后将提供与 uni_modules 完全一致的目录镜像，版本号严格同步。
+
+## 快速开始
+
+`main.uts`（全局配置为可选项）：
+
+```ts
+import App from './App.uvue'
+import { createSSRApp } from 'vue'
+import JUI from '@/uni_modules/jui'
+
+export function createApp() {
+  const app = createSSRApp(App)
+  app.use(JUI, { theme: 'light', motion: 'full' })
+  return { app }
+}
+```
+
+`App.uvue`（令牌全局只引入一次）：
+
+```css
+@import url("./uni_modules/jui/styles/tokens.css");
+```
+
+> 蒸汽模式不支持 `app.config.globalProperties`，JUI 不挂载 `$jui`。组件通过 `useJuiConfig()` 读取配置，宿主可用 `inject('jui')` 或 `getJuiConfig()`。
+
+本仓库根目录本身就是一个可运行的示例工程，包含全部 10 个组件的演示页面。
+
+## 组件清单（P0）
+
+| 组件 | 说明 | 分类 | DOM 预算 |
+|---|---|---|---|
+| [j-card](uni_modules/jui/components/j-card/README.md) | 卡片容器，标题 / 副标题 / 额外区 / 底部 | 静态 | 2–7 |
+| [j-search-bar](uni_modules/jui/components/j-search-bar/README.md) | 搜索框，v-model + 搜索 / 清除 / 焦点 | 交互 | 5–7 |
+| [j-steps](uni_modules/jui/components/j-steps/README.md) | 步骤条，水平 / 垂直 + 状态覆盖 | 数据 | 2+n |
+| [j-swipe-action](uni_modules/jui/components/j-swipe-action/README.md) | 左滑操作，跟手 + 单向滑行落位 | 手势 | 2+n |
+| [j-empty](uni_modules/jui/components/j-empty/README.md) | 空状态，插图 / 文案 / 操作区 | 静态 | 3–4 |
+| [j-skeleton](uni_modules/jui/components/j-skeleton/README.md) | 骨架屏，单循环微光 + 插槽替换 | 数据 | 2+n |
+| [j-tabs](uni_modules/jui/components/j-tabs/README.md) | 标签页，下划线 / 胶囊，单段滑移 | 交互 | 2+n |
+| [j-divider](uni_modules/jui/components/j-divider/README.md) | 分割线，水平 / 垂直 / 文字 | 静态 | 1–3 |
+| [j-read-more](uni_modules/jui/components/j-read-more/README.md) | 展开收起，v-model 控制 | 交互 | 2–4 |
+| [j-count-down](uni_modules/jui/components/j-count-down/README.md) | 倒计时，自校正整秒 + start/pause/reset | 数据 | 1 |
+
+规划中的 P1：grid、pagination、avatar、progress、notice-bar、back-top、action-sheet、drop-down 筛选。二维码、条形码、签名板等需原生能力的组件不进入核心包，后续以独立 companion 插件按需提供。
+
+## 设计语言
+
+**视觉**：中性底色 + 单一主色 `#2F62E5`，12px 圆角，14px 正文，间距取 4 的倍数，克制阴影。
+
+**动效**：从视觉语言推导出三条铁律。
+
+1. 单向无超调——只朝目标方向运动，末端精确停住。
+2. 快起稳停——只用减速曲线 `cubic-bezier(0.22, 1, 0.36, 1)`，靠速度变化表达顺滑。
+3. 位移对齐 4px 网格。
+
+六类交互共用这套语言：反馈型（按压 120ms 状态跟随）、状态迁移（tabs 指示器 200ms 滑移）、揭示型（swipe 240ms 落位）、焦点型（搜索框 140ms 底色描边）、入场/退出（淡入上浮）、持续型（骨架微光 1200ms）。
+
+## 文档
+
+以下均为仓库内 Markdown 文档，推送到 Gitee / GitHub 后可直接在线阅读：
+
+- [设计 Token](docs/JUI-DESIGN-TOKENS.md)
+- [P0 组件契约](docs/JUI-P0-COMPONENT-SPECS.md)
+- [动效语言 v2](docs/JUI-MOTION-SPEC.md)
+- [工程结构与契约](docs/JUI-STAGE4-ENGINEERING.md)
+- [插件包说明](uni_modules/jui/readme.md)
+
+## 平台支持
+
+| 平台 | 状态 |
+|---|---|
+| App · Android | 代码已适配，真机待验证 |
+| App · iOS | 代码已适配，真机待验证 |
+| App · HarmonyOS | 代码已适配（动画元素不拍平），真机待验证 |
+| Web（蒸汽模式） | 需 HBuilderX 5.41+ 验证；当前开发环境为 5.38 |
+| 微信小程序 | 条件编译已预留（`getBoundingClientRectAsync`），待验证 |
+
+当前版本尚未完成真机五端回归与 DOM 实测。源码按官方文档逐项核对编写，示例工程可直接用于验证。
+
+## 路线图
+
+- **v0.1（当前）**：P0 十组件实现、设计 Token、动效语言 v2、示例工程与文档
+- **v0.2**：真机五端冒烟、DOM 与帧率实测、编译问题修复、npm 发布
+- **v0.3**：P1 业务组件扩充、组件文档站、迁移说明
+- **后续**：原生能力以 companion 插件形式按需扩展，不进入核心包
+
+## 许可
+
+MIT

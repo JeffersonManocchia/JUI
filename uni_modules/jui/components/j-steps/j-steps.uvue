@@ -1,0 +1,226 @@
+<template>
+  <view class="jui-steps-root" :class="direction === 'vertical' ? 'jui-steps-vertical' : 'jui-steps-horizontal'">
+    <view
+      v-for="(item, index) in items"
+      :key="index"
+      class="jui-steps-item"
+      :class="[juiStepsItem, direction === 'vertical' ? 'jui-steps-item-v' : '']"
+      @click="onItemClick(item, index)"
+    >
+      <view class="jui-steps-dot-wrap">
+        <view
+          class="jui-steps-dot"
+          :class="[dotClass(item, index), juiStepsDot]"
+        >
+          <text v-if="statusOf(item, index) === 'finish'" class="jui-steps-check" :class="juiStepsTitle">✓</text>
+          <text v-else-if="statusOf(item, index) === 'error'" class="jui-steps-check" :class="juiStepsTitle">×</text>
+          <text v-else class="jui-steps-index" :class="juiStepsTitle">{{ index + 1 }}</text>
+        </view>
+        <view
+          v-if="index < items.length - 1"
+          class="jui-steps-line"
+          :class="[direction === 'vertical' ? 'jui-steps-line-v' : 'jui-steps-line-h', lineClass(item, index), juiStepsLine]"
+        />
+      </view>
+      <view class="jui-steps-text">
+        <text class="jui-steps-title" :class="[titleClass(item, index), juiStepsTitle]">{{ item.title }}</text>
+        <text v-if="item.description" class="jui-steps-desc" :class="juiStepsDescription">{{ item.description }}</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="uts">
+type StepStatus = 'wait' | 'process' | 'finish' | 'error'
+type StepItem = {
+  title: string
+  description?: string
+  status?: StepStatus
+}
+
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: [
+    'jui-steps-item', 'jui-steps-dot', 'jui-steps-line',
+    'jui-steps-title', 'jui-steps-description'
+  ]
+})
+
+const props = withDefaults(defineProps<{
+  items: StepItem[]
+  current?: number
+  direction?: 'horizontal' | 'vertical'
+  juiStepsItem?: string
+  juiStepsDot?: string
+  juiStepsLine?: string
+  juiStepsTitle?: string
+  juiStepsDescription?: string
+}>(), {
+  current: 0,
+  direction: 'horizontal',
+  juiStepsItem: '',
+  juiStepsDot: '',
+  juiStepsLine: '',
+  juiStepsTitle: '',
+  juiStepsDescription: ''
+})
+
+const emit = defineEmits<{
+  (e: 'itemClick', payload: { index: number, item: StepItem }): void
+}>()
+
+function statusOf(item: StepItem, index: number): StepStatus {
+  if (item.status != null) return item.status as StepStatus
+  if (index < props.current) return 'finish'
+  if (index === props.current) return 'process'
+  return 'wait'
+}
+
+function dotClass(item: StepItem, index: number): string {
+  const s = statusOf(item, index)
+  if (s === 'finish') return 'jui-steps-dot-finish'
+  if (s === 'process') return 'jui-steps-dot-process'
+  if (s === 'error') return 'jui-steps-dot-error'
+  return 'jui-steps-dot-wait'
+}
+
+function lineClass(item: StepItem, index: number): string {
+  const s = statusOf(item, index)
+  return s === 'finish' ? 'jui-steps-line-done' : 'jui-steps-line-wait'
+}
+
+function titleClass(item: StepItem, index: number): string {
+  const s = statusOf(item, index)
+  if (s === 'process') return 'jui-steps-title-process'
+  if (s === 'error') return 'jui-steps-title-error'
+  return ''
+}
+
+function onItemClick(item: StepItem, index: number): void {
+  emit('itemClick', { index: index, item: item })
+}
+</script>
+
+<style>
+.jui-steps-root {
+  flex-direction: row;
+  width: 100%;
+}
+.jui-steps-vertical {
+  flex-direction: column;
+}
+.jui-steps-item {
+  flex: 1;
+  flex-direction: row;
+  align-items: flex-start;
+}
+.jui-steps-horizontal .jui-steps-item {
+  flex-direction: column;
+  align-items: center;
+}
+.jui-steps-dot-wrap {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.jui-steps-vertical .jui-steps-dot-wrap {
+  width: 24px;
+  align-self: flex-start;
+  flex-direction: column;
+}
+.jui-steps-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--jui-color-border-strong, #C9CFD9);
+  background-color: var(--jui-color-surface, #FFFFFF);
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  /* 完成态靠底色/描边过渡，不做 scale 放大 */
+  transition-property: background-color, border-color;
+  transition-duration: var(--jui-duration-base, 200ms);
+  transition-timing-function: var(--jui-ease-standard, cubic-bezier(0.4, 0, 0.2, 1));
+}
+.jui-steps-dot-finish {
+  background-color: var(--jui-color-success, #16A36A);
+  border-color: var(--jui-color-success, #16A36A);
+}
+.jui-steps-dot-process {
+  background-color: var(--jui-color-primary-bg, #EDF3FF);
+  border-color: var(--jui-color-primary, #2F62E5);
+}
+.jui-steps-dot-error {
+  background-color: var(--jui-color-danger, #E5484D);
+  border-color: var(--jui-color-danger, #E5484D);
+}
+.jui-steps-check {
+  font-size: 11px;
+  color: var(--jui-color-text-inverse, #FFFFFF);
+  line-height: 16px;
+}
+.jui-steps-index {
+  font-size: var(--jui-font-size-xs, 12px);
+  color: var(--jui-color-text-tertiary, #9AA3B2);
+  line-height: 16px;
+}
+.jui-steps-dot-process .jui-steps-index {
+  color: var(--jui-color-primary, #2F62E5);
+}
+.jui-steps-line {
+  background-color: var(--jui-color-border, #E4E7ED);
+  transition-property: background-color;
+  transition-duration: var(--jui-duration-base, 200ms);
+  transition-timing-function: var(--jui-ease-standard, cubic-bezier(0.4, 0, 0.2, 1));
+}
+.jui-steps-line-h {
+  position: absolute;
+  left: calc(50% + 14px);
+  right: calc(-50% + 14px);
+  top: 9px;
+  height: 2px;
+}
+.jui-steps-line-done {
+  background-color: var(--jui-color-success, #16A36A);
+}
+.jui-steps-line-v {
+  width: 2px;
+  height: 28px;
+  margin-top: 2px;
+  margin-bottom: 2px;
+}
+.jui-steps-text {
+  margin-top: var(--jui-space-2, 8px);
+  flex-direction: column;
+  align-items: center;
+}
+.jui-steps-vertical .jui-steps-text {
+  margin-top: 0;
+  margin-left: var(--jui-space-2, 8px);
+  align-items: flex-start;
+  padding-bottom: var(--jui-space-4, 16px);
+}
+.jui-steps-title {
+  font-size: var(--jui-font-size-sm, 13px);
+  color: var(--jui-color-text-secondary, #5B6472);
+  text-align: center;
+  line-height: var(--jui-line-height-sm, 18px);
+}
+.jui-steps-title-process {
+  color: var(--jui-color-primary, #2F62E5);
+  font-weight: var(--jui-font-weight-medium, 500);
+}
+.jui-steps-title-error {
+  color: var(--jui-color-danger, #E5484D);
+}
+.jui-steps-desc {
+  font-size: var(--jui-font-size-xs, 12px);
+  color: var(--jui-color-text-tertiary, #9AA3B2);
+  text-align: center;
+  margin-top: var(--jui-space-1, 4px);
+}
+</style>

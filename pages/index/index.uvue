@@ -1,0 +1,255 @@
+<template>
+  <scroll-view class="page" :class="dark ? 'jui-theme-dark' : ''" scroll-y>
+    <view class="header">
+      <text class="header-title">JUI · P0 组件示例</text>
+      <text class="header-sub">Vapor / Vue3 组合式 / easycom 按需</text>
+      <view class="switch" @click="toggleTheme">
+        <text class="switch-text">{{ dark ? '切换亮色' : '切换暗色' }}</text>
+      </view>
+    </view>
+
+    <j-card title="j-card" subtitle="静态容器 · 2–7 节点">
+      <text class="body-text">卡片内容由默认插槽提供，标题与副标题由 prop 提供。头部右侧可扩展 extra 插槽。</text>
+      <template #extra><text class="link-text">更多</text></template>
+      <template #footer><text class="muted-text">底部区域</text></template>
+    </j-card>
+
+    <j-card title="j-search-bar" subtitle="焦点只改底色与描边 · 140ms">
+      <j-search-bar v-model="keyword" placeholder="搜索内容" @search="onSearch">
+        <template #action>
+          <view class="search-btn" @click="onSearch"><text class="search-btn-text">搜索</text></view>
+        </template>
+      </j-search-bar>
+      <text class="hint-text">当前值：{{ keyword }}</text>
+    </j-card>
+
+    <j-card title="j-tabs" subtitle="单段滑移 · 200ms · 无回弹">
+      <j-tabs :items="tabs" v-model="activeTab" @change="onTabChange" />
+      <j-tabs :items="tabs" v-model="activeTab" variant="pill" />
+      <text class="hint-text">选中：{{ activeTab }}</text>
+    </j-card>
+
+    <j-card title="j-steps" subtitle="颜色过渡 · 无缩放脉冲">
+      <j-steps :items="steps" :current="currentStep" @item-click="onStepClick" />
+    </j-card>
+
+    <j-card title="j-swipe-action" subtitle="单向滑行落位 · 240ms · 无果冻">
+      <j-swipe-action
+        :actions="swipeActions"
+        @action="onSwipeAction"
+        @open="onSwipeOpen"
+        @close="onSwipeClose"
+      >
+        <view class="list-item"><text class="body-text">左滑显示操作项</text></view>
+      </j-swipe-action>
+      <j-swipe-action :actions="swipeActions" @action="onSwipeAction">
+        <view class="list-item"><text class="body-text">第二项 · 也可左滑</text></view>
+      </j-swipe-action>
+      <text class="hint-text">{{ swipeHint }}</text>
+    </j-card>
+
+    <j-card title="j-divider" subtitle="水平 / 垂直 / 文字">
+      <text class="body-text">上方内容</text>
+      <j-divider text="分割线" />
+      <text class="body-text">下方内容</text>
+    </j-card>
+
+    <j-card title="j-empty" subtitle="空状态占位">
+      <j-empty description="暂无数据">
+        <template #footer>
+          <view class="ghost-btn" @click="onReload"><text class="ghost-btn-text">重新加载</text></view>
+        </template>
+      </j-empty>
+    </j-card>
+
+    <j-card title="j-skeleton" subtitle="单循环微光 · 1200ms">
+      <j-skeleton :loading="skeletonLoading" :rows="3" avatar>
+        <text class="body-text">加载完成后的真实内容</text>
+      </j-skeleton>
+      <view class="ghost-btn" @click="toggleSkeleton">
+        <text class="ghost-btn-text">{{ skeletonLoading ? '结束加载' : '重新加载' }}</text>
+      </view>
+    </j-card>
+
+    <j-card title="j-read-more" subtitle="max-height 过渡 · 200ms">
+      <j-read-more
+        v-model="readExpanded"
+        :content="longText"
+        :max-lines="3"
+        expand-text="展开"
+        collapse-text="收起"
+      />
+    </j-card>
+
+    <j-card title="j-count-down" subtitle="自校正整秒 · 无 scale 脉冲">
+      <j-count-down ref="countDownRef" :duration="90" format="mm:ss" :auto-start="false" @finish="onCountdownFinish" />
+      <view class="btn-row">
+        <view class="ghost-btn" @click="startCountdown"><text class="ghost-btn-text">开始</text></view>
+        <view class="ghost-btn" @click="pauseCountdown"><text class="ghost-btn-text">暂停</text></view>
+        <view class="ghost-btn" @click="resetCountdown"><text class="ghost-btn-text">重置</text></view>
+      </view>
+    </j-card>
+
+    <text class="footer-text">JUI 0.1.0 · 设计语言：Crisp &amp; Certain</text>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+type TabItem = { label: string, value: string, disabled?: boolean }
+type StepItem = { title: string, description?: string, status?: 'wait' | 'process' | 'finish' | 'error' }
+type SwipeAction = { text: string, type?: 'default' | 'primary' | 'danger' }
+
+const dark = ref<boolean>(false)
+const keyword = ref<string>('')
+const activeTab = ref<string>('rec')
+const currentStep = ref<number>(1)
+const skeletonLoading = ref<boolean>(true)
+const readExpanded = ref<boolean>(false)
+const swipeHint = ref<string>('左滑任意一项')
+const countDownRef = ref<any>(null)
+
+const tabs: TabItem[] = [
+  { label: '推荐', value: 'rec' },
+  { label: '关注', value: 'follow' },
+  { label: '我的', value: 'mine', disabled: true }
+]
+
+const steps: StepItem[] = [
+  { title: '下单', description: '已支付' },
+  { title: '发货', description: '运输中' },
+  { title: '收货', description: '待签收' }
+]
+
+const swipeActions: SwipeAction[] = [
+  { text: '置顶', type: 'primary' },
+  { text: '删除', type: 'danger' }
+]
+
+const longText = 'JUI 的动效语言是 Crisp & Certain：单向、快起、确定。视觉上强调几何、克制与精确对齐，因此动效不做弹性超调，也不用拟物回弹。精致感来自辅助元素 40ms 错峰淡入，而不是主体来回摆动。这套规则覆盖按压反馈、状态迁移、内容揭示、焦点、入场退出与持续微光六类交互。'
+
+function toggleTheme(): void {
+  dark.value = !dark.value
+}
+
+function onSearch(): void {
+  uni.showToast({ icon: 'none', title: '搜索：' + keyword.value })
+}
+
+function onTabChange(payload: { value: string, index: number }): void {
+  uni.showToast({ icon: 'none', title: '切换到：' + payload.value })
+}
+
+function onStepClick(payload: { index: number, item: StepItem }): void {
+  currentStep.value = payload.index
+}
+
+function onSwipeAction(payload: { index: number, item: SwipeAction }): void {
+  swipeHint.value = '已点击：' + payload.item.text
+}
+
+function onSwipeOpen(): void {
+  swipeHint.value = '已展开'
+}
+
+function onSwipeClose(): void {
+  swipeHint.value = '已收起'
+}
+
+function onReload(): void {
+  uni.showToast({ icon: 'none', title: '重新加载' })
+}
+
+function toggleSkeleton(): void {
+  skeletonLoading.value = !skeletonLoading.value
+}
+
+function startCountdown(): void {
+  countDownRef.value?.start()
+}
+
+function pauseCountdown(): void {
+  countDownRef.value?.pause()
+}
+
+function resetCountdown(): void {
+  countDownRef.value?.reset()
+}
+
+function onCountdownFinish(): void {
+  uni.showToast({ icon: 'none', title: '倒计时结束' })
+}
+</script>
+
+<style>
+.page {
+  flex: 1;
+  padding: var(--jui-space-4, 16px);
+  background-color: var(--jui-color-bg, #F6F8FB);
+}
+.header {
+  flex-direction: column;
+  padding-bottom: var(--jui-space-4, 16px);
+}
+.header-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--jui-color-text, #1F2430);
+  line-height: 30px;
+}
+.header-sub {
+  font-size: var(--jui-font-size-sm, 13px);
+  color: var(--jui-color-text-tertiary, #9AA3B2);
+  line-height: 20px;
+  margin-top: var(--jui-space-1, 4px);
+}
+.switch, .ghost-btn, .search-btn {
+  align-items: center;
+  justify-content: center;
+  padding: var(--jui-space-2, 8px) var(--jui-space-3, 12px);
+  border-radius: var(--jui-radius-sm, 6px);
+  background-color: var(--jui-color-primary-bg, #EDF3FF);
+}
+.switch {
+  align-self: flex-start;
+  margin-top: var(--jui-space-3, 12px);
+}
+.switch-text, .ghost-btn-text, .search-btn-text {
+  font-size: var(--jui-font-size-sm, 13px);
+  color: var(--jui-color-primary, #2F62E5);
+  line-height: 20px;
+}
+.body-text {
+  font-size: var(--jui-font-size-md, 14px);
+  color: var(--jui-color-text, #1F2430);
+  line-height: var(--jui-line-height-md, 20px);
+}
+.hint-text, .muted-text {
+  font-size: var(--jui-font-size-xs, 12px);
+  color: var(--jui-color-text-tertiary, #9AA3B2);
+  line-height: 18px;
+  margin-top: var(--jui-space-2, 8px);
+}
+.link-text {
+  font-size: var(--jui-font-size-sm, 13px);
+  color: var(--jui-color-primary, #2F62E5);
+  line-height: 20px;
+}
+.list-item {
+  padding: var(--jui-space-3, 12px) 0;
+}
+.btn-row {
+  flex-direction: row;
+  margin-top: var(--jui-space-3, 12px);
+}
+.ghost-btn {
+  margin-right: var(--jui-space-2, 8px);
+}
+.footer-text {
+  font-size: var(--jui-font-size-xs, 12px);
+  color: var(--jui-color-text-tertiary, #9AA3B2);
+  line-height: 18px;
+  text-align: center;
+  padding-top: var(--jui-space-5, 24px);
+  padding-bottom: var(--jui-space-5, 24px);
+}
+</style>

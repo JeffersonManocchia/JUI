@@ -1,0 +1,103 @@
+<template>
+  <view class="jui-card-root" :class="bordered ? 'jui-card-bordered' : ''">
+    <view v-if="hasHeader || $slots.header || $slots.extra" class="jui-card-header" :class="juiCardHeader">
+      <slot name="header">
+        <text v-if="title" class="jui-card-title" :class="juiCardTitle">{{ title }}</text>
+        <text v-if="subtitle" class="jui-card-subtitle" :class="juiCardSubtitle">{{ subtitle }}</text>
+      </slot>
+      <view v-if="$slots.extra" class="jui-card-extra">
+        <slot name="extra" />
+      </view>
+    </view>
+    <view class="jui-card-body" :class="juiCardBody">
+      <slot />
+    </view>
+    <view v-if="$slots.footer" class="jui-card-footer" :class="juiCardFooter">
+      <slot name="footer" />
+    </view>
+  </view>
+</template>
+
+<script setup lang="uts">
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: [
+    'jui-card-header', 'jui-card-title', 'jui-card-subtitle',
+    'jui-card-body', 'jui-card-footer'
+  ]
+})
+
+const props = withDefaults(defineProps<{
+  title?: string
+  subtitle?: string
+  bordered?: boolean
+  // external classes (kebab-case registered, camelCase as props)
+  juiCardHeader?: string
+  juiCardTitle?: string
+  juiCardSubtitle?: string
+  juiCardBody?: string
+  juiCardFooter?: string
+}>(), {
+  title: '',
+  subtitle: '',
+  bordered: true,
+  juiCardHeader: '',
+  juiCardTitle: '',
+  juiCardSubtitle: '',
+  juiCardBody: '',
+  juiCardFooter: ''
+})
+
+const hasHeader = computed<boolean>(() => {
+  return props.title.length > 0 || props.subtitle.length > 0
+})
+</script>
+
+<style>
+.jui-card-root {
+  background-color: var(--jui-card-bg, #FFFFFF);
+  border-radius: var(--jui-radius-lg, 12px);
+  padding: var(--jui-space-4, 16px);
+  flex-direction: column;
+}
+.jui-card-bordered {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--jui-card-border, #E4E7ED);
+}
+.jui-card-header {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--jui-space-3, 12px);
+}
+.jui-card-title {
+  font-size: var(--jui-font-size-lg, 16px);
+  color: var(--jui-color-text, #1F2430);
+  font-weight: var(--jui-font-weight-semibold, 600);
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.jui-card-subtitle {
+  font-size: var(--jui-font-size-sm, 13px);
+  color: var(--jui-color-text-secondary, #5B6472);
+  margin-top: var(--jui-space-1, 4px);
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.jui-card-extra {
+  margin-left: var(--jui-space-3, 12px);
+}
+.jui-card-body {
+  flex-direction: column;
+}
+.jui-card-footer {
+  flex-direction: row;
+  align-items: center;
+  margin-top: var(--jui-space-3, 12px);
+  padding-top: var(--jui-space-3, 12px);
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-top-color: var(--jui-card-border, #E4E7ED);
+}
+</style>

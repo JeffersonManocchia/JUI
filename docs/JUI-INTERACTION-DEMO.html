@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>JUI 交互动效 v0.2 · 利落落位</title>
+<style>
+  :root {
+    --bg: #F7F8FA; --surface: #FFFFFF; --muted: #F1F3F6; --hover: #F6F8FB;
+    --text: #1F2430; --text-2: #5B6472; --text-3: #9AA3B2;
+    --border: #E4E7ED; --border-2: #C9CFD9;
+    --primary: #2F62E5; --primary-bg: #EDF3FF; --primary-border: #C7D7FF;
+    --success: #16A36A; --danger: #E5484D; --danger-bg: #FDEEF0;
+    --sk-base: #EEF1F5; --sk-sheen: #F4F6F9;
+    --r-md: 8px; --r-lg: 12px; --r-pill: 999px;
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+    --d-tap: 120ms; --d-fast: 140ms; --d-base: 200ms; --d-reveal: 240ms; --d-loop: 1200ms;
+    --e-decel: cubic-bezier(0.22,1,0.36,1);
+    --e-standard: cubic-bezier(0.4,0,0.2,1);
+    --e-breathe: cubic-bezier(0.4,0,0.6,1);
+  }
+  [data-theme="dark"] {
+    --bg: #14161A; --surface: #1E2128; --muted: #272B34; --hover: #2E333D;
+    --text: #F5F7FA; --text-2: #AAB2C0; --text-3: #7B8494;
+    --border: #303541; --border-2: #434A57;
+    --primary: #7FA2FF; --primary-bg: #1C2A4D; --primary-border: #314676;
+    --success: #4ADE80; --danger: #FF7B81; --danger-bg: #3D1E22;
+    --sk-base: #2B3039; --sk-sheen: #333944;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif; font-size:14px; line-height:1.6; }
+  body[data-motion="none"] * { transition:none !important; animation:none !important; }
+  body[data-motion="reduced"] .motion-box { transition-duration:var(--d-tap) !important; animation-duration:var(--d-tap) !important; }
+  .page { max-width:1180px; margin:0 auto; padding:28px 24px 64px; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .logo { width:36px; height:36px; border-radius:10px; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:600; }
+  .brand h1 { margin:0; font-size:18px; font-weight:600; }
+  .brand p { margin:0; font-size:12px; color:var(--text-3); }
+  .controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .control { border:1px solid var(--border); background:var(--surface); color:var(--text-2); border-radius:var(--r-pill); padding:7px 14px; font-size:12px; cursor:pointer; }
+  .control.active { background:var(--primary-bg); border-color:var(--primary-border); color:var(--primary); }
+  .banner { background:var(--primary-bg); border:1px solid var(--primary-border); border-radius:var(--r-lg); padding:12px 16px; margin-bottom:20px; font-size:12px; color:var(--text-2); line-height:1.7; }
+  .banner b { color:var(--primary); }
+  .layout { display:grid; grid-template-columns:244px minmax(0,1fr); gap:28px; align-items:start; }
+  .side { position:sticky; top:24px; background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:16px; }
+  .side h2 { margin:0 0 12px; font-size:13px; font-weight:600; color:var(--text-2); }
+  .pattern { padding:9px 10px; border-radius:var(--r-md); margin-bottom:4px; border:1px solid transparent; }
+  .pattern b { display:block; font-size:12px; font-weight:600; }
+  .pattern span { display:block; font-size:11px; color:var(--text-3); line-height:1.5; margin-top:2px; }
+  .pattern.on { background:var(--primary-bg); border-color:var(--primary-border); }
+  .pattern.on b { color:var(--primary); }
+  .tip { margin-top:14px; padding-top:14px; border-top:1px solid var(--border); font-size:11px; color:var(--text-3); line-height:1.7; }
+  .tip b { color:var(--text-2); }
+  .phone-wrap { display:flex; justify-content:center; }
+  .phone { width:390px; max-width:100%; background:var(--surface); border:1px solid var(--border); border-radius:28px; padding:10px; }
+  .phone-bar { height:26px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; font-size:11px; color:var(--text-3); }
+  .notch { width:72px; height:13px; border-radius:999px; background:var(--muted); }
+  .screen { background:var(--bg); border-radius:20px; padding:16px; display:flex; flex-direction:column; gap:14px; }
+  .demo { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:14px; }
+  .demo-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+  .demo-name { font-size:13px; font-weight:600; }
+  .tag { font-size:11px; color:var(--text-3); border:1px solid var(--border); border-radius:999px; padding:1px 8px; }
+  .hint { font-size:11px; color:var(--text-3); margin-bottom:8px; }
+  .btn { border:1px solid var(--border); background:var(--surface); color:var(--text-2); border-radius:var(--r-md); padding:6px 13px; font-size:12px; cursor:pointer; }
+  .btn.primary { background:var(--primary); border-color:var(--primary); color:#fff; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+  /* swipe — 滑行落位 */
+  .swipe { position:relative; overflow:hidden; border:1px solid var(--border); border-radius:var(--r-md); touch-action:pan-y; user-select:none; }
+  .swipe-actions { position:absolute; right:0; top:0; bottom:0; width:80px; display:flex; align-items:center; justify-content:center; background:var(--danger); color:#fff; font-size:13px; }
+  .swipe-action-icon { display:flex; align-items:center; justify-content:center; opacity:0; transform:translateX(4px); }
+  .swipe-content { position:relative; z-index:1; background:var(--surface); padding:12px 14px; transform:translateX(0px); will-change:transform; cursor:grab; }
+  .swipe-content:active { cursor:grabbing; }
+  .swipe-title { font-size:13px; font-weight:500; }
+  .swipe-sub { font-size:11px; color:var(--text-3); margin-top:2px; }
+
+  /* feedback — 状态跟随，无自动回弹 */
+  .feedback .btn { transition:transform var(--d-tap) var(--e-decel), background var(--d-tap) var(--e-standard), border-color var(--d-tap) var(--e-standard); }
+  .feedback .btn:active { transform:scale(0.98); }
+
+  /* tabs */
+  .tabs { position:relative; display:flex; border-bottom:1px solid var(--border); }
+  .tab { flex:1; text-align:center; padding:8px 0 10px; font-size:12px; color:var(--text-2); cursor:pointer; }
+  .tab.active { color:var(--primary); font-weight:500; }
+  .tab-indicator { position:absolute; bottom:-1px; left:0; height:2px; width:88px; background:var(--primary); border-radius:2px; transform:translateX(0px); will-change:transform; }
+  .segmented { position:relative; display:flex; background:var(--muted); border-radius:var(--r-md); padding:3px; margin-top:12px; }
+  .seg { flex:1; text-align:center; padding:6px 0; font-size:12px; color:var(--text-2); cursor:pointer; z-index:1; }
+  .seg.active { color:var(--primary); font-weight:500; }
+  .seg-pill { position:absolute; top:3px; left:3px; height:calc(100% - 6px); width:120px; background:var(--surface); border-radius:6px; transform:translateX(0px); will-change:transform; }
+
+  /* steps */
+  .steps { position:relative; display:flex; }
+  .step-track { position:absolute; left:14%; right:14%; top:9px; height:2px; background:var(--border); }
+  .step-fill { position:absolute; left:14%; width:72%; top:9px; height:2px; background:var(--success); transform:scaleX(0.33); transform-origin:left center; will-change:transform; }
+  .step { flex:1; text-align:center; position:relative; z-index:1; }
+  .dot { width:18px; height:18px; margin:0 auto 5px; border-radius:50%; border:2px solid var(--border-2); background:var(--surface); color:var(--text-3); font-size:10px; display:flex; align-items:center; justify-content:center; transition:background var(--d-base) var(--e-standard), border-color var(--d-base) var(--e-standard), color var(--d-base) var(--e-standard); }
+  .dot.done { background:var(--success); border-color:var(--success); color:#fff; }
+  .dot.active { border-color:var(--primary); background:var(--primary-bg); color:var(--primary); }
+  .step-label { font-size:11px; color:var(--text-3); transition:color var(--d-base) var(--e-standard); }
+  .step-label.active { color:var(--primary); font-weight:500; }
+
+  /* search — 纯底色+描边，无位移 */
+  .search { display:flex; align-items:center; gap:8px; height:42px; padding:0 12px; border-radius:var(--r-pill); background:var(--muted); border:1px solid transparent; transition:background var(--d-fast) var(--e-standard), border-color var(--d-fast) var(--e-standard); }
+  .search.focused { background:var(--surface); border-color:var(--primary-border); }
+  .glass { width:13px; height:13px; border:1.5px solid var(--text-3); border-radius:50%; position:relative; flex:none; }
+  .glass::after { content:""; position:absolute; width:6px; height:1.5px; background:var(--text-3); right:-4px; bottom:-2px; transform:rotate(45deg); }
+  .search input { flex:1; border:0; outline:0; background:transparent; color:var(--text); font-size:12px; }
+  .search input::placeholder { color:var(--text-3); }
+  .clear { width:16px; height:16px; border-radius:50%; background:var(--border-2); color:var(--surface); font-size:11px; display:flex; align-items:center; justify-content:center; border:0; cursor:pointer; transition:transform var(--d-tap) var(--e-decel), background var(--d-tap) var(--e-standard); }
+  .clear:active { transform:scale(0.94); background:var(--text-3); }
+
+  /* read more */
+  .read-text { font-size:12px; line-height:20px; color:var(--text-2); max-height:60px; overflow:hidden; transition:max-height var(--d-base) var(--e-decel); }
+  .read-text.expanded { max-height:140px; }
+  .read-action { color:var(--primary); font-size:12px; cursor:pointer; margin-top:6px; display:inline-block; }
+
+  /* skeleton — 1200ms breathe 微光 */
+  .skeleton { display:flex; gap:12px; }
+  .sk-avatar { width:38px; height:38px; border-radius:var(--r-pill); flex:none; }
+  .sk-lines { flex:1; display:flex; flex-direction:column; gap:8px; }
+  .sk-line { height:11px; border-radius:var(--r-md); }
+  .sk-line.short { width:60%; } .sk-line.mid { width:84%; }
+  .sk-avatar,.sk-line { background:linear-gradient(90deg,var(--sk-base) 25%,var(--sk-sheen) 50%,var(--sk-base) 75%); background-size:200% 100%; animation:shimmer var(--d-loop) var(--e-breathe) infinite; }
+  @keyframes shimmer { from { background-position:200% 0; } to { background-position:-200% 0; } }
+
+  /* enter / exit */
+  .enter-box { border:1px solid var(--border); border-radius:var(--r-md); padding:14px; text-align:center; font-size:12px; color:var(--text-2); transition:opacity var(--d-base) var(--e-decel), transform var(--d-base) var(--e-decel); }
+  .enter-box.hidden { opacity:0; transform:translateY(6px); pointer-events:none; }
+
+  /* count — 无脉冲，仅极轻透明度 */
+  .count-value { font-size:26px; font-weight:600; letter-spacing:1px; display:inline-block; transition:opacity var(--d-tap) var(--e-standard); }
+
+  /* 曲线对比图 */
+  .curve-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:14px; margin-top:4px; }
+  .curve-card h3 { margin:0 0 4px; font-size:13px; font-weight:600; }
+  .curve-card p { margin:0 0 8px; font-size:11px; color:var(--text-3); }
+  .curve-legend { display:flex; gap:14px; flex-wrap:wrap; font-size:11px; margin-top:6px; }
+  .curve-legend span { display:inline-flex; align-items:center; gap:5px; }
+  .dot-key { width:9px; height:9px; border-radius:50%; display:inline-block; }
+
+  @media (max-width:860px) { .layout { grid-template-columns:1fr; } .side { position:static; } }
+</style>
+</head>
+<body data-theme="light" data-motion="full">
+<div class="page">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">J</div>
+      <div>
+        <h1>JUI · 交互动效 v0.2</h1>
+        <p>利落落位 Crisp &amp; Certain · 单向 · 快起 · 确定</p>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="control active" data-motion-btn="full">完整动效</button>
+      <button class="control" data-motion-btn="reduced">减弱动效</button>
+      <button class="control" data-motion-btn="none">关闭动效</button>
+      <button class="control" id="themeToggle">切换暗色</button>
+    </div>
+  </div>
+
+  <div class="banner">
+    <b>本版变更</b>：已废弃果冻回弹（弹性 / 超调 / 420ms），全面改为「利落落位」——单向滑行、快起稳停、零超调，揭示时长降至 240ms。精致感改由辅助元素 40ms 错峰淡入提供，不靠主体回摆。位移全部对齐 4px 网格。
+  </div>
+
+  <div class="layout">
+    <aside class="side">
+      <h2>动效分类</h2>
+      <div class="pattern on"><b>反馈型 · Feedback</b><span>状态跟随 120ms</span></div>
+      <div class="pattern"><b>状态迁移 · Switch</b><span>单向滑移 200ms</span></div>
+      <div class="pattern"><b>揭示型 · Reveal</b><span>滑行落位 240ms</span></div>
+      <div class="pattern"><b>焦点型 · Focus</b><span>底色+描边 140ms</span></div>
+      <div class="pattern"><b>入场/退出 · Enter/Exit</b><span>淡入上浮 180ms</span></div>
+      <div class="pattern"><b>持续型 · Ambient</b><span>缓动微光 1200ms</span></div>
+      <div class="tip">三条铁律：<b>单向无超调</b> · <b>快起稳停</b> · <b>位移对齐 4px 网格</b>。演示用 Web Animations API 模拟 uni-app x 的 <b>UniElement.animate()</b>，真实组件只改 transform / opacity，不走 Vue diff。</div>
+    </aside>
+
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="phone-bar"><span>9:41</span><div class="notch"></div><span>...</span></div>
+        <div class="screen">
+
+          <section class="demo">
+            <div class="demo-head"><span class="demo-name">j-swipe-action · 滑行落位</span><span class="tag">Reveal 240ms</span></div>
+            <div class="hint">按住列表项左右拖动后松手；也可点击按钮直接重播。松手后单向滑行，无回摆。</div>
+            <div class="swipe">
+              <div class="swipe-actions"><div class="swipe-action-icon" id="swipeIcon">删除</div></div>
+              <div class="swipe-content motion-box" id="swipeContent">
+                <div class="swipe-title">示例列表项</div>
+                <div class="swipe-sub">松手后拉动并精确停在 -80px</div>
+              </div>
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <button class="btn" id="swipeReplay">重播展开</button>
+              <button class="btn" id="swipeClose">收起</button>
+            </div>
+          </section>
+
+          <section class="demo feedback">
+            <div class="demo-head"><span class="demo-name">反馈型 · 状态跟随</span><span class="tag">120ms</span></div>
+            <div class="hint">按住按钮：轻微下沉（scale 0.98）+ 底色变化；松手复位。无自动回弹。</div>
+            <div class="row">
+              <button class="btn primary">主要操作</button>
+              <button class="btn">次要操作</button>
+              <button class="btn">危险操作</button>
+            </div>
+          </section>
+
+          <section class="demo">
+            <div class="demo-head"><span class="demo-name">j-tabs · 状态迁移</span><span class="tag">Switch 200ms</span></div>
+            <div class="tabs" id="tabs">
+              <div class="tab active">全部</div><div class="tab">进行中</div><div class="tab">已完成</div>
+              <div class="tab-indicator motion-box" id="tabIndicator"></div>
+            </div>
+            <div class="segmented" id="segmented">
+              <div class="seg-pill motion-box" id="segPill"></div>
+              <div class="seg">日</div><div class="seg active">周</div><div class="seg">月</div>
+            </div>
+          </section>
+
+          <section class="demo">
+            <div class="demo-head"><span class="demo-name">j-steps · 进度迁移</span><span class="tag">200ms</span></div>
+            <div class="steps">
+              <div class="step-track"></div><div class="step-fill motion-box" id="stepFill"></div>
+              <div class="step"><div class="dot done step-dot">✓</div><div class="step-label">下单</div></div>
+              <div class="step"><div class="dot active step-dot">2</div><div class="step-label active step-label-el">支付</div></div>
+              <div class="step"><div class="dot step-dot">3</div><div class="step-label step-label-el">发货</div></div>
+              <div class="step"><div class="dot step-dot">4</div><div class="step-label step-label-el">完成</div></div>
+            </div>
+            <div class="row" style="margin-top:10px;"><button class="btn" id="stepNext">下一步</button><button class="btn" id="stepReset">重置</button></div>
+          </section>
+
+          <section class="demo">
+            <div class="demo-head"><span class="demo-name">j-search-bar · 焦点</span><span class="tag">Focus 140ms</span></div>
+            <div class="search motion-box" id="searchBox">
+              <div class="glass"></div>
+              <input id="searchInput" placeholder="搜索商品或订单" />
+              <button class="clear" id="searchClear">×</button>
+            </div>
+          </section>
+
+          <section class="demo">
+            <div class="demo-head"><span class="demo-name">j-read-more · 揭示</span><span class="tag">200ms 纵向</span></div>
+            <div class="read-text motion-box" id="readText">这是一段用于演示展开收起能力的正文内容。组件默认只显示三行，超出部分隐藏，由业务提供展开与收起文案，组件本身不写入任何固定文字。</div>
+            <span class="read-action" id="readAction">展开</span>
+          </section>
+
+          <section class="demo">
+            <div class="demo-head"><span class="demo-name">j-skeleton · 持续</span><span class="tag">1200ms loop</span></div>
+            <div class="skeleton">
+              <div class="sk-avatar motion-box"></div>
+              <div class="sk-lines">
+                <div class="sk-line mid motion-box"></div><div class="sk-line motion-box"></div><div class="sk-line short motion-box"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="demo">
+            <div class="demo-head"><span class="demo-name">入场/退出 · Enter/Exit</span><span class="tag">180ms</span></div>
+            <div class="enter-box motion-box" id="enterBox">内容区域 · 淡入上浮 6px</div>
+            <div class="row" style="margin-top:10px;"><button class="btn" id="enterToggle">隐藏 / 显示</button></div>
+          </section>
+
+          <section class="demo">
+            <div class="demo-head"><span class="demo-name">j-count-down · 数值</span><span class="tag">无脉冲</span></div>
+            <div class="hint" style="margin-bottom:2px;">距离活动结束</div>
+            <div class="count-value motion-box" id="countValue">02:15:08</div>
+          </section>
+
+          <div class="curve-card">
+            <h3>曲线对比：为什么去掉果冻</h3>
+            <p>横轴时间，纵轴位移。果冻越过目标（&gt;100%）再回摆；利落落位单调逼近、精确停在 100%。</p>
+            <svg viewBox="0 0 320 120" width="100%" height="110" role="img" aria-label="动效曲线对比">
+              <line x1="24" y1="10" x2="24" y2="100" stroke="var(--border-2)" stroke-width="1"/>
+              <line x1="24" y1="100" x2="308" y2="100" stroke="var(--border-2)" stroke-width="1"/>
+              <line x1="24" y1="46" x2="308" y2="46" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 4"/>
+              <text x="2" y="50" font-size="9" fill="var(--text-3)">100%</text>
+              <text x="24" y="114" font-size="9" fill="var(--text-3)">0</text>
+              <text x="292" y="114" font-size="9" fill="var(--text-3)">t</text>
+              <!-- 果冻：超调后回摆（红虚线）-->
+              <path d="M24,100 C70,18 96,30 120,44 C150,62 160,30 190,40 C220,50 250,44 308,46"
+                    fill="none" stroke="var(--danger)" stroke-width="2" stroke-dasharray="5 4"/>
+              <!-- 利落落位：单调减速（蓝实线）-->
+              <path d="M24,100 C120,44 210,47 308,46"
+                    fill="none" stroke="var(--primary)" stroke-width="2.5"/>
+            </svg>
+            <div class="curve-legend">
+              <span><i class="dot-key" style="background:var(--primary)"></i>利落落位 · 单调减速，无超调</span>
+              <span><i class="dot-key" style="background:var(--danger)"></i>果冻回弹 · 越过目标再回摆（已废弃）</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const body = document.body;
+  const motionBtns = document.querySelectorAll('[data-motion-btn]');
+  function mode() { return body.getAttribute('data-motion'); }
+  motionBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      motionBtns.forEach(function (x) { x.classList.remove('active'); });
+      b.classList.add('active');
+      body.setAttribute('data-motion', b.getAttribute('data-motion-btn'));
+    });
+  });
+  document.getElementById('themeToggle').addEventListener('click', function (e) {
+    const dark = body.getAttribute('data-theme') === 'dark';
+    body.setAttribute('data-theme', dark ? 'light' : 'dark');
+    e.target.textContent = dark ? '切换暗色' : '切换亮色';
+  });
+
+  const DEC = 'cubic-bezier(0.22,1,0.36,1)';
+  const STD = 'cubic-bezier(0.4,0,0.2,1)';
+  function play(el, keyframes, duration, easing) {
+    if (mode() === 'none') { return null; }
+    if (mode() === 'reduced') {
+      return el.animate([{opacity:0.6},{opacity:1}], { duration: 120, easing: 'linear', fill: 'forwards' });
+    }
+    return el.animate(keyframes, { duration: duration, easing: easing, fill: 'forwards' });
+  }
+  function finishSet(el, value, anim) {
+    if (!anim) { el.style.transform = value; return; }
+    anim.onfinish = function () { el.style.transform = value; anim.cancel(); };
+  }
+
+  /* ---- swipe: 单向滑行落位，图标 40ms 错峰淡入 ---- */
+  const swipe = document.getElementById('swipeContent');
+  const swipeIcon = document.getElementById('swipeIcon');
+  let swipeX = 0, startX = 0, startTranslate = 0, dragging = false, lastT = 0, lastX = 0, velocity = 0;
+  const TARGET = -80;
+  function setX(x) { swipeX = x; swipe.style.transform = 'translateX(' + x + 'px)'; }
+  function settle(to) {
+    const opening = to < 0;
+    const from = swipeX;
+    const kf = [
+      { offset: 0, transform: 'translateX(' + from + 'px)' },
+      { offset: 1, transform: 'translateX(' + to + 'px)' }
+    ];
+    const dur = opening ? 240 : 200;
+    const anim = play(swipe, kf, dur, DEC);
+    finishSet(swipe, 'translateX(' + to + 'px)', anim);
+    swipeX = to;
+    // 辅助元素错峰淡入：仅展开时，延迟 40ms
+    if (opening && mode() === 'full') {
+      swipeIcon.style.opacity = '0';
+      swipeIcon.style.transform = 'translateX(4px)';
+      setTimeout(function () {
+        const a = swipeIcon.animate([
+          { opacity: 0, transform: 'translateX(4px)' },
+          { opacity: 1, transform: 'translateX(0px)' }
+        ], { duration: 140, easing: DEC, fill: 'forwards' });
+        a.onfinish = function () { swipeIcon.style.opacity = '1'; swipeIcon.style.transform = 'translateX(0px)'; a.cancel(); };
+      }, 40);
+    } else if (!opening) {
+      swipeIcon.style.opacity = '0';
+      swipeIcon.style.transform = 'translateX(4px)';
+    }
+  }
+  swipe.addEventListener('pointerdown', function (e) {
+    dragging = true; startX = e.clientX; startTranslate = swipeX; lastX = e.clientX; lastT = Date.now(); velocity = 0;
+    swipe.style.transition = 'none'; swipe.setPointerCapture(e.pointerId);
+  });
+  swipe.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    setX(Math.max(-105, Math.min(18, startTranslate + dx)));
+    const now = Date.now(), dt = now - lastT;
+    if (dt > 0) velocity = (e.clientX - lastX) / dt;
+    lastX = e.clientX; lastT = now;
+  });
+  swipe.addEventListener('pointerup', function () {
+    if (!dragging) return;
+    dragging = false;
+    const open = swipeX < -42 || velocity < -0.35;
+    settle(open ? TARGET : 0);
+  });
+  document.getElementById('swipeReplay').addEventListener('click', function () { settle(TARGET); });
+  document.getElementById('swipeClose').addEventListener('click', function () { settle(0); });
+
+  /* ---- tabs indicator: 单段滑移，无回弹 ---- */
+  const tabs = document.getElementById('tabs');
+  const indicator = document.getElementById('tabIndicator');
+  let indX = 0;
+  function moveIndicator(el, baseW) {
+    const x = el.offsetLeft;
+    const kf = [
+      { transform: 'translateX(' + indX + 'px)' },
+      { transform: 'translateX(' + x + 'px)' }
+    ];
+    const anim = play(indicator, kf, 200, DEC);
+    finishSet(indicator, 'translateX(' + x + 'px)', anim);
+    indX = x;
+  }
+  const tabEls = tabs.querySelectorAll('.tab');
+  indicator.style.width = tabEls[0].offsetWidth + 'px';
+  tabEls.forEach(function (t) {
+    t.addEventListener('click', function () {
+      tabEls.forEach(function (x) { x.classList.remove('active'); });
+      t.classList.add('active');
+      moveIndicator(t, tabEls[0].offsetWidth);
+    });
+  });
+
+  /* ---- segmented pill: 单段滑移 ---- */
+  const segWrap = document.getElementById('segmented');
+  const segPill = document.getElementById('segPill');
+  const segs = segWrap.querySelectorAll('.seg');
+  let segX = 0;
+  segPill.style.width = segs[0].offsetWidth + 'px';
+  segs.forEach(function (s) {
+    s.addEventListener('click', function () {
+      segs.forEach(function (x) { x.classList.remove('active'); });
+      s.classList.add('active');
+      const x = s.offsetLeft - 3;
+      const anim = play(segPill, [
+        { transform: 'translateX(' + segX + 'px)' },
+        { transform: 'translateX(' + x + 'px)' }
+      ], 200, DEC);
+      finishSet(segPill, 'translateX(' + x + 'px)', anim);
+      segX = x;
+    });
+  });
+
+  /* ---- steps: 进度条单段 scaleX；圆点靠 CSS 过渡，不做放大 ---- */
+  const fill = document.getElementById('stepFill');
+  const dots = document.querySelectorAll('.step-dot');
+  const labels = document.querySelectorAll('.step-label-el');
+  let current = 1;
+  function renderStep() {
+    const scale = Math.max(0, current / 3);
+    const anim = play(fill, [
+      { transform: 'scaleX(' + fill.dataset.s + ')' }, { transform: 'scaleX(' + scale + ')' }
+    ], 200, DEC);
+    finishSet(fill, 'scaleX(' + scale + ')', anim);
+    fill.dataset.s = scale;
+    dots.forEach(function (d, i) {
+      d.className = 'dot step-dot' + (i < current ? ' done' : (i === current ? ' active' : ''));
+      d.textContent = i < current ? '✓' : String(i + 1);
+    });
+    labels.forEach(function (l, i) { l.className = 'step-label step-label-el' + (i === current ? ' active' : ''); });
+  }
+  fill.dataset.s = '0.33';
+  document.getElementById('stepNext').addEventListener('click', function () { if (current < 3) { current++; renderStep(); } });
+  document.getElementById('stepReset').addEventListener('click', function () { current = 1; renderStep(); });
+
+  /* ---- search focus: 纯底色+描边，由 CSS 处理 ---- */
+  const searchBox = document.getElementById('searchBox');
+  const searchInput = document.getElementById('searchInput');
+  searchInput.addEventListener('focus', function () { searchBox.classList.add('focused'); });
+  searchInput.addEventListener('blur', function () { searchBox.classList.remove('focused'); });
+  document.getElementById('searchClear').addEventListener('click', function () { searchInput.value = ''; searchInput.focus(); });
+
+  /* ---- read more ---- */
+  const readText = document.getElementById('readText');
+  const readAction = document.getElementById('readAction');
+  readAction.addEventListener('click', function () {
+    const open = readText.classList.toggle('expanded');
+    readAction.textContent = open ? '收起' : '展开';
+  });
+
+  /* ---- enter / exit ---- */
+  const enterBox = document.getElementById('enterBox');
+  document.getElementById('enterToggle').addEventListener('click', function () { enterBox.classList.toggle('hidden'); });
+
+  /* ---- count down: 无 scale 脉冲，仅极轻透明度 ---- */
+  let total = 2 * 3600 + 15 * 60 + 8;
+  const countValue = document.getElementById('countValue');
+  setInterval(function () {
+    total = total > 0 ? total - 1 : 2 * 3600 + 15 * 60 + 8;
+    const h = String(Math.floor(total / 3600)).padStart(2, '0');
+    const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+    const s = String(total % 60).padStart(2, '0');
+    countValue.textContent = h + ':' + m + ':' + s;
+    if (mode() === 'full') {
+      countValue.style.opacity = '0.6';
+      requestAnimationFrame(function () { requestAnimationFrame(function () { countValue.style.opacity = '1'; }); });
+    }
+  }, 1000);
+})();
+</script>
+</body>
+</html>

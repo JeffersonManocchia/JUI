@@ -1,0 +1,88 @@
+<template>
+  <view class="jui-empty-root">
+    <view class="jui-empty-icon" :class="juiEmptyIcon">
+      <slot name="icon">
+        <image v-if="image" class="jui-empty-image" :src="image" mode="aspectFit" />
+        <view v-else class="jui-empty-placeholder">
+          <view class="jui-empty-placeholder-inner" />
+        </view>
+      </slot>
+    </view>
+    <text v-if="hasDescription" class="jui-empty-description" :class="juiEmptyDescription">
+      <slot>{{ description }}</slot>
+    </text>
+    <view v-if="$slots.footer" class="jui-empty-footer" :class="juiEmptyFooter">
+      <slot name="footer" />
+    </view>
+  </view>
+</template>
+
+<script setup lang="uts">
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: [
+    'jui-empty-icon', 'jui-empty-description', 'jui-empty-footer'
+  ]
+})
+
+const props = withDefaults(defineProps<{
+  description?: string
+  image?: string
+  juiEmptyIcon?: string
+  juiEmptyDescription?: string
+  juiEmptyFooter?: string
+}>(), {
+  description: '',
+  image: '',
+  juiEmptyIcon: '',
+  juiEmptyDescription: '',
+  juiEmptyFooter: ''
+})
+
+const hasDescription = computed<boolean>(() => {
+  return props.description.length > 0 || $slots.default != null
+})
+</script>
+
+<style>
+.jui-empty-root {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--jui-space-5, 24px) var(--jui-space-4, 16px);
+}
+.jui-empty-icon {
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+}
+.jui-empty-image {
+  width: 48px;
+  height: 48px;
+}
+.jui-empty-placeholder {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--jui-radius-lg, 12px);
+  background-color: var(--jui-empty-icon-color, #C9CFD9);
+  align-items: center;
+  justify-content: center;
+}
+.jui-empty-placeholder-inner {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--jui-radius-xs, 4px);
+  background-color: var(--jui-color-surface, #FFFFFF);
+  opacity: 0.55;
+}
+.jui-empty-description {
+  font-size: var(--jui-font-size-md, 14px);
+  color: var(--jui-color-text-tertiary, #9AA3B2);
+  text-align: center;
+  margin-top: var(--jui-space-4, 16px);
+}
+.jui-empty-footer {
+  margin-top: var(--jui-space-5, 24px);
+}
+</style>

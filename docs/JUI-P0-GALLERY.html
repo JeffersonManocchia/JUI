@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>JUI P0 组件画廊 v0.1 · 实现预览</title>
+<style>
+  :root {
+    --bg:#F7F8FA; --surface:#FFFFFF; --muted:#F1F3F6; --hover:#F6F8FB;
+    --text:#1F2430; --text-2:#5B6472; --text-3:#9AA3B2;
+    --border:#E4E7ED; --border-2:#C9CFD9;
+    --primary:#2F62E5; --primary-bg:#EDF3FF; --primary-border:#C7D7FF;
+    --success:#16A36A; --danger:#E5484D;
+    --r-sm:6px; --r-md:8px; --r-lg:12px; --r-pill:999px;
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px;
+    --d-tap:120ms; --d-fast:140ms; --d-base:200ms; --d-reveal:240ms; --d-loop:1200ms;
+    --decel:cubic-bezier(0.22,1,0.36,1); --standard:cubic-bezier(0.4,0,0.2,1); --breathe:cubic-bezier(0.4,0,0.6,1);
+  }
+  [data-theme="dark"] {
+    --bg:#14161A; --surface:#1E2128; --muted:#272B34; --hover:#2E333D;
+    --text:#F5F7FA; --text-2:#AAB2C0; --text-3:#7B8494;
+    --border:#303541; --border-2:#434A57;
+    --primary:#7FA2FF; --primary-bg:#1C2A4D; --primary-border:#314676;
+    --success:#4ADE80; --danger:#FF7B81;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif; font-size:14px; line-height:1.6; }
+  body[data-motion="none"] * { transition:none !important; animation:none !important; }
+  .page { max-width:1180px; margin:0 auto; padding:28px 24px 64px; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .logo { width:38px; height:38px; border-radius:10px; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:600; }
+  .brand h1 { margin:0; font-size:18px; font-weight:600; }
+  .brand p { margin:0; font-size:12px; color:var(--text-3); }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; }
+  .control { border:1px solid var(--border); background:var(--surface); color:var(--text-2); border-radius:var(--r-pill); padding:7px 14px; font-size:12px; cursor:pointer; }
+  .control.active { background:var(--primary-bg); border-color:var(--primary-border); color:var(--primary); }
+  .banner { background:var(--primary-bg); border:1px solid var(--primary-border); border-radius:var(--r-lg); padding:12px 16px; margin-bottom:20px; font-size:12px; color:var(--text-2); line-height:1.7; }
+  .banner b { color:var(--primary); }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:16px; min-height:150px; }
+  .card.span2 { grid-column:span 2; }
+  .card-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; }
+  .card-title { font-size:14px; font-weight:600; }
+  .badge { font-size:10px; color:var(--text-3); border:1px solid var(--border); border-radius:999px; padding:1px 8px; white-space:nowrap; }
+  .badge.dom { color:var(--success); border-color:var(--success); }
+  .hint { font-size:11px; color:var(--text-3); margin:-6px 0 12px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .btn { border:1px solid var(--border); background:var(--surface); color:var(--text-2); border-radius:var(--r-md); padding:6px 13px; font-size:12px; cursor:pointer; transition:transform var(--d-tap) var(--decel), background var(--d-tap) var(--standard); }
+  .btn:active { transform:scale(0.98); }
+  .btn.primary { background:var(--primary); border-color:var(--primary); color:#fff; }
+
+  /* j-card */
+  .j-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:16px; }
+  .j-card-title { font-size:16px; font-weight:600; color:var(--text); }
+  .j-card-sub { font-size:13px; color:var(--text-2); margin-top:4px; }
+  .j-card-body { font-size:13px; color:var(--text-2); margin-top:12px; }
+
+  /* j-search-bar */
+  .search { display:flex; align-items:center; gap:8px; height:52px; padding:0 12px; border-radius:var(--r-pill); background:var(--muted); border:1px solid transparent; transition:background var(--d-fast) var(--standard), border-color var(--d-fast) var(--standard); }
+  .search.focused { background:var(--surface); border-color:var(--primary-border); }
+  .glass { width:12px; height:12px; border:1.5px solid var(--text-3); border-radius:50%; position:relative; flex:none; }
+  .glass::after { content:""; position:absolute; width:5px; height:1.5px; background:var(--text-3); right:-4px; bottom:-2px; transform:rotate(45deg); }
+  .search input { flex:1; border:0; outline:0; background:transparent; color:var(--text); font-size:14px; min-width:0; }
+  .clear { width:16px; height:16px; border-radius:50%; background:var(--border-2); color:var(--surface); font-size:11px; display:flex; align-items:center; justify-content:center; border:0; cursor:pointer; transition:transform var(--d-tap) var(--decel); }
+  .clear:active { transform:scale(0.98); }
+
+  /* j-tabs */
+  .tabs { position:relative; display:flex; border-bottom:1px solid var(--border); }
+  .tab { flex:1; text-align:center; padding:8px 0 12px; font-size:14px; color:var(--text-2); cursor:pointer; }
+  .tab.active { color:var(--primary); font-weight:500; }
+  .tab-ind { position:absolute; bottom:0; left:0; height:2px; width:1px; background:var(--primary); border-radius:1px; transform-origin:left center; will-change:transform; }
+  .pill { position:relative; display:flex; background:var(--muted); border-radius:var(--r-md); padding:3px; margin-top:16px; }
+  .seg { flex:1; text-align:center; padding:6px 0; font-size:13px; color:var(--text-2); cursor:pointer; z-index:1; border-radius:var(--r-sm); }
+  .seg.active { color:var(--primary); font-weight:500; background:var(--primary-bg); }
+
+  /* j-steps */
+  .steps { display:flex; }
+  .step { flex:1; text-align:center; position:relative; }
+  .sdot { width:20px; height:20px; margin:0 auto 6px; border-radius:50%; border:2px solid var(--border-2); background:var(--surface); color:var(--text-3); font-size:12px; display:flex; align-items:center; justify-content:center; transition:background var(--d-base) var(--standard), border-color var(--d-base) var(--standard); }
+  .sdot.done { background:var(--success); border-color:var(--success); color:#fff; }
+  .sdot.active { background:var(--primary-bg); border-color:var(--primary); color:var(--primary); }
+  .sline { position:absolute; left:calc(50% + 14px); right:calc(-50% + 14px); top:9px; height:2px; background:var(--border); transition:background var(--d-base) var(--standard); }
+  .sline.done { background:var(--success); }
+  .slabel { font-size:13px; color:var(--text-2); }
+  .slabel.active { color:var(--primary); font-weight:500; }
+
+  /* j-swipe-action */
+  .swipe { position:relative; overflow:hidden; border:1px solid var(--border); border-radius:var(--r-md); touch-action:pan-y; user-select:none; }
+  .swipe-actions { position:absolute; right:0; top:0; bottom:0; width:80px; display:flex; }
+  .swipe-action { flex:1; display:flex; align-items:center; justify-content:center; background:var(--danger); color:#fff; font-size:13px; }
+  .swipe-action span { opacity:0; transform:translateX(4px); transition:opacity var(--d-fast) var(--decel), transform var(--d-fast) var(--decel); }
+  .swipe-action.in span { opacity:1; transform:translateX(0); }
+  .swipe-content { position:relative; z-index:1; background:var(--surface); padding:12px 14px; transform:translateX(0); will-change:transform; cursor:grab; }
+  .swipe-title { font-size:13px; font-weight:500; }
+  .swipe-sub { font-size:11px; color:var(--text-3); margin-top:2px; }
+
+  /* j-empty */
+  .empty { display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .empty-icon { width:48px; height:48px; border-radius:var(--r-lg); background:var(--border-2); align-items:center; justify-content:center; display:flex; }
+  .empty-icon-inner { width:20px; height:20px; border-radius:var(--r-sm); background:var(--surface); opacity:0.55; }
+  .empty-desc { font-size:14px; color:var(--text-3); margin-top:16px; }
+
+  /* j-skeleton */
+  .skel { display:flex; gap:12px; position:relative; overflow:hidden; padding:8px; }
+  .sk-avatar { width:38px; height:38px; border-radius:var(--r-pill); background:var(--muted); flex:none; }
+  .sk-lines { flex:1; display:flex; flex-direction:column; gap:8px; }
+  .sk-line { height:12px; border-radius:var(--r-sm); background:var(--muted); }
+  .sk-line.short { width:60%; }
+  .sk-sheen { position:absolute; top:0; left:0; width:60%; height:100%; background:linear-gradient(90deg,transparent,var(--hover),transparent); animation:shimmer var(--d-loop) var(--breathe) infinite; }
+  @keyframes shimmer { from { transform:translateX(-100%); } to { transform:translateX(220%); } }
+
+  /* j-read-more */
+  .read-text { font-size:14px; color:var(--text-2); line-height:20px; max-height:60px; overflow:hidden; transition:max-height var(--d-base) var(--decel); }
+  .read-text.expanded { max-height:200px; }
+  .read-action { color:var(--primary); font-size:14px; cursor:pointer; margin-top:8px; display:inline-block; }
+
+  /* j-count-down */
+  .count { font-size:28px; font-weight:500; letter-spacing:1px; color:var(--text); transition:opacity var(--d-tap) var(--standard); }
+
+  .divider-h { height:1px; background:var(--border); width:100%; }
+  .divider-t { display:flex; align-items:center; width:100%; }
+  .divider-t .line { flex:1; height:1px; background:var(--border); }
+  .divider-t .txt { font-size:12px; color:var(--text-3); margin:0 12px; }
+  .divider-v { width:1px; height:24px; background:var(--border); margin:0 auto; }
+
+  @media (max-width:860px) { .grid { grid-template-columns:1fr; } .card.span2 { grid-column:span 1; } }
+</style>
+</head>
+<body data-theme="light" data-motion="full">
+<div class="page">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">J</div>
+      <div>
+        <h1>JUI · P0 组件画廊 v0.1</h1>
+        <p>10 个组件实现预览 · 动效语言 v2「利落落位」</p>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="control active" data-m="full">完整动效</button>
+      <button class="control" data-m="reduced">减弱</button>
+      <button class="control" data-m="none">关闭</button>
+      <button class="control" id="theme">切换暗色</button>
+    </div>
+  </div>
+
+  <div class="banner">
+    <b>实现说明</b>：本页用原生 HTML/CSS 复刻 10 个 <code>.uvue</code> 组件的视觉与交互，用于审美与手感审核，非真实组件运行时。源码位于 <code>uni_modules/jui/components/</code>。全部动效遵循 v2 语言：单向、快起、确定、零超调。
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">j-card</span><span class="badge dom">DOM 4–7</span></div>
+      <div class="j-card">
+        <div class="j-card-title">订单概览</div>
+        <div class="j-card-sub">今日 12 笔交易</div>
+        <div class="j-card-body">卡片主体内容由 slot 提供，组件不写入任何固定文字。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">j-divider</span><span class="badge dom">DOM 1 / 3</span></div>
+      <div class="divider-h" style="margin-bottom:16px"></div>
+      <div class="divider-t"><div class="line"></div><div class="txt">或</div><div class="line"></div></div>
+      <div class="divider-v" style="margin-top:16px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">j-search-bar</span><span class="badge dom">DOM 7</span></div>
+      <div class="hint">点击输入框看焦点态：仅底色 + 描边过渡，无位移（140ms）。</div>
+      <div class="search" id="search">
+        <div class="glass"></div>
+        <input id="searchInput" placeholder="搜索商品或订单" />
+        <button class="clear" id="clear">×</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">j-tabs</span><span class="badge dom">DOM 2+n</span></div>
+      <div class="hint">指示器单段滑移 200ms，无回弹；下方为 pill 变体。</div>
+      <div class="tabs" id="tabs">
+        <div class="tab active">全部</div><div class="tab">进行中</div><div class="tab">已完成</div>
+        <div class="tab-ind" id="ind"></div>
+      </div>
+      <div class="pill" id="pill">
+        <div class="seg">日</div><div class="seg active">周</div><div class="seg">月</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">j-steps</span><span class="badge dom">DOM 3n+1</span></div>
+      <div class="hint">完成态靠底色过渡，圆点不做放大。点「下一步」推进。</div>
+      <div class="steps" id="steps">
+        <div class="step"><div class="sdot done">✓</div><div class="sline done"></div><div class="slabel">下单</div></div>
+        <div class="step"><div class="sdot active">2</div><div class="sline"></div><div class="slabel active">支付</div></div>
+        <div class="step"><div class="sdot">3</div><div class="sline"></div><div class="slabel">发货</div></div>
+        <div class="step"><div class="sdot">4</div><div class="slabel">完成</div></div>
+      </div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="stepNext">下一步</button><button class="btn" id="stepReset">重置</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">j-swipe-action</span><span class="badge dom">DOM 2+n</span></div>
+      <div class="hint">拖动或点按钮：单向滑行 240ms 精确落位，无回摆；删除文字 40ms 错峰淡入。</div>
+      <div class="swipe">
+        <div class="swipe-actions" id="swipeActions"><div class="swipe-action" id="swipeAct"><span>删除</span></div></div>
+        <div class="swipe-content" id="swipeContent">
+          <div class="swipe-title">示例列表项</div>
+          <div class="swipe-sub">松手后单向滑到 -80px</div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="swipeOpen">展开</button><button class="btn" id="swipeClose">收起</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">j-empty</span><span class="badge dom">DOM 1–3</span></div>
+      <div class="empty">
+        <div class="empty-icon"><div class="empty-icon-inner"></div></div>
+        <div class="empty-desc">暂无数据（文案由业务提供）</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">j-skeleton</span><span class="badge dom">DOM 1+n</span></div>
+      <div class="hint">单个循环动画驱动微光，1200ms 缓入缓出，非逐行定时器。</div>
+      <div class="skel">
+        <div class="sk-avatar"></div>
+        <div class="sk-lines"><div class="sk-line"></div><div class="sk-line"></div><div class="sk-line short"></div></div>
+        <div class="sk-sheen"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">j-read-more</span><span class="badge dom">DOM 3</span></div>
+      <div class="read-text" id="readText">这是一段用于演示展开收起能力的正文内容。组件默认只显示三行，超出部分隐藏，由业务提供展开与收起文案，组件本身不写入任何固定文字。点击展开可查看完整内容。</div>
+      <span class="read-action" id="readAction">展开</span>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">j-count-down</span><span class="badge dom">DOM 1</span></div>
+      <div class="hint">自校正对齐整秒，秒级仅极轻透明度，无 scale 脉冲。</div>
+      <div class="count" id="count">02:15:08</div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="cdPause">暂停</button><button class="btn" id="cdReset">重置</button></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  const body=document.body;
+  function mode(){return body.getAttribute('data-motion');}
+  document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('[data-m]').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); body.setAttribute('data-motion',b.getAttribute('data-m'));
+  }));
+  document.getElementById('theme').addEventListener('click',e=>{
+    const dark=body.getAttribute('data-theme')==='dark';
+    body.setAttribute('data-theme',dark?'light':'dark');
+    e.target.textContent=dark?'切换暗色':'切换亮色';
+  });
+  const DEC='cubic-bezier(0.22,1,0.36,1)';
+  function play(el,kf,dur){ if(mode()==='none')return null; if(mode()==='reduced')return el.animate([{opacity:.6},{opacity:1}],{duration:120,fill:'forwards'}); return el.animate(kf,{duration:dur,easing:DEC,fill:'forwards'}); }
+  function settle(el,val,a){ if(!a){el.style.transform=val;return;} a.onfinish=()=>{el.style.transform=val;a.cancel();}; }
+
+  // search
+  const search=document.getElementById('search'),si=document.getElementById('searchInput');
+  si.addEventListener('focus',()=>search.classList.add('focused'));
+  si.addEventListener('blur',()=>search.classList.remove('focused'));
+  document.getElementById('clear').addEventListener('click',()=>{si.value='';si.focus();});
+
+  // tabs
+  const tabs=document.getElementById('tabs'),ind=document.getElementById('ind');
+  const tabEls=tabs.querySelectorAll('.tab');
+  function moveInd(el){const x=el.offsetLeft,w=el.offsetWidth;const a=play(ind,[{transform:'translateX('+ind.dataset.x+'px) scaleX('+(ind.dataset.w||1)+')'},{transform:'translateX('+x+'px) scaleX('+w+')'}],200);settle(ind,'translateX('+x+'px) scaleX('+w+')',a);ind.dataset.x=x;ind.dataset.w=w;}
+  ind.dataset.x=0;ind.dataset.w=tabEls[0].offsetWidth;
+  tabEls.forEach(t=>t.addEventListener('click',()=>{tabEls.forEach(x=>x.classList.remove('active'));t.classList.add('active');moveInd(t);}));
+  const segs=document.querySelectorAll('#pill .seg');
+  segs.forEach(s=>s.addEventListener('click',()=>{segs.forEach(x=>x.classList.remove('active'));s.classList.add('active');}));
+
+  // steps
+  const dots=document.querySelectorAll('#steps .sdot'),lines=document.querySelectorAll('#steps .sline'),labels=document.querySelectorAll('#steps .slabel');
+  let cur=1;
+  function renderSteps(){dots.forEach((d,i)=>{d.className='sdot'+(i<cur?' done':(i===cur?' active':''));d.textContent=i<cur?'✓':String(i+1);});labels.forEach((l,i)=>l.className='slabel'+(i===cur?' active':''));lines.forEach((l,i)=>l.className='sline'+(i<cur?' done':''));}
+  document.getElementById('stepNext').addEventListener('click',()=>{if(cur<3){cur++;renderSteps();}});
+  document.getElementById('stepReset').addEventListener('click',()=>{cur=1;renderSteps();});
+
+  // swipe
+  const sw=document.getElementById('swipeContent'),swAct=document.getElementById('swipeActions');
+  let sx=0,startX=0,startT=0,drag=false;
+  function setX(x){sx=x;sw.style.transform='translateX('+x+')';}
+  function settleSwipe(to){const a=play(sw,[{transform:'translateX('+sx+'px)'},{transform:'translateX('+to+'px)'}],to<0?240:200);settle(sw,'translateX('+to+'px)',a);sx=to;if(to<0&&mode()!=='none')setTimeout(()=>swAct.classList.add('in'),40);else swAct.classList.remove('in');}
+  sw.addEventListener('pointerdown',e=>{drag=true;startX=e.clientX;startT=sx;sw.setPointerCapture(e.pointerId);});
+  sw.addEventListener('pointermove',e=>{if(!drag)return;setX(Math.max(-100,Math.min(16,startT+e.clientX-startX)));});
+  sw.addEventListener('pointerup',()=>{if(!drag)return;drag=false;settleSwipe(sx<-42?-80:0);});
+  document.getElementById('swipeOpen').addEventListener('click',()=>settleSwipe(-80));
+  document.getElementById('swipeClose').addEventListener('click',()=>settleSwipe(0));
+
+  // read more
+  const rt=document.getElementById('readText'),ra=document.getElementById('readAction');
+  ra.addEventListener('click',()=>{const o=rt.classList.toggle('expanded');ra.textContent=o?'收起':'展开';});
+
+  // count down
+  let total=2*3600+15*60+8;const cd=document.getElementById('count');let paused=false;
+  const fmt=t=>[Math.floor(t/3600),Math.floor(t%3600/60),t%60].map(n=>String(n).padStart(2,'0')).join(':');
+  setInterval(()=>{if(paused)return;total=total>0?total-1:2*3600+15*60+8;cd.textContent=fmt(total);if(mode()==='full'){cd.style.opacity='.6';requestAnimationFrame(()=>requestAnimationFrame(()=>cd.style.opacity='1'));}},1000);
+  document.getElementById('cdPause').addEventListener('click',e=>{paused=!paused;e.target.textContent=paused?'继续':'暂停';});
+  document.getElementById('cdReset').addEventListener('click',()=>{total=2*3600+15*60+8;cd.textContent=fmt(total);});
+})();
+</script>
+</body>
+</html>

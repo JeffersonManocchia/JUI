@@ -1,0 +1,200 @@
+<template>
+  <view class="jui-search-root" :class="[disabled ? 'jui-search-disabled' : '', focused ? 'jui-search-focused' : '', juiSearchRoot]">
+    <slot name="prefix">
+      <view class="jui-search-icon" :class="juiSearchIcon">
+        <view class="jui-search-glass" />
+        <view class="jui-search-handle" />
+      </view>
+    </slot>
+    <input
+      ref="inputRef"
+      class="jui-search-input"
+      :class="juiSearchInput"
+      :placeholder="placeholder"
+      :placeholder-class="juiSearchPlaceholder"
+      :disabled="disabled"
+      :maxlength="maxlength"
+      :confirm-type="confirmType"
+      :value="modelValue"
+      @input="onInput"
+      @confirm="onConfirm"
+      @focus="onFocus"
+      @blur="onBlur"
+    />
+    <view v-if="clearable && modelValue.length > 0 && !disabled" class="jui-search-clear" @click="onClear">
+      <text class="jui-search-clear-x" :class="juiSearchPlaceholder">×</text>
+    </view>
+    <slot name="suffix" />
+    <view class="jui-search-action" :class="juiSearchAction">
+      <slot name="action" />
+    </view>
+  </view>
+</template>
+
+<script setup lang="uts">
+import { useJuiConfig } from '../../composables/use-jui-config'
+
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: [
+    'jui-search-root', 'jui-search-icon', 'jui-search-input',
+    'jui-search-placeholder', 'jui-search-action'
+  ]
+})
+
+const props = withDefaults(defineProps<{
+  modelValue?: string
+  placeholder?: string
+  disabled?: boolean
+  clearable?: boolean
+  maxlength?: number
+  confirmType?: string
+  juiSearchRoot?: string
+  juiSearchIcon?: string
+  juiSearchInput?: string
+  juiSearchPlaceholder?: string
+  juiSearchAction?: string
+}>(), {
+  modelValue: '',
+  placeholder: '',
+  disabled: false,
+  clearable: true,
+  maxlength: 140,
+  confirmType: 'search',
+  juiSearchRoot: '',
+  juiSearchIcon: '',
+  juiSearchInput: '',
+  juiSearchPlaceholder: '',
+  juiSearchAction: ''
+})
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: string): void
+  (e: 'change', value: string): void
+  (e: 'search', value: string): void
+  (e: 'clear'): void
+  (e: 'focus'): void
+  (e: 'blur'): void
+}>()
+
+const config = useJuiConfig()
+const focused = ref<boolean>(false)
+const inputRef = ref<UniInputElement | null>(null)
+
+function onInput(event: UniInputEvent): void {
+  const value = event.detail.value
+  emit('update:modelValue', value)
+  emit('change', value)
+}
+
+function onConfirm(event: UniInputConfirmEvent): void {
+  emit('search', event.detail.value)
+}
+
+function onFocus(): void {
+  focused.value = true
+  emit('focus')
+}
+
+function onBlur(): void {
+  focused.value = false
+  emit('blur')
+}
+
+function onClear(): void {
+  emit('update:modelValue', '')
+  emit('change', '')
+  emit('clear')
+}
+
+function focus(): void {
+  inputRef.value?.focus()
+}
+
+function blur(): void {
+  inputRef.value?.blur()
+}
+
+defineExpose({ focus, blur, clear: onClear })
+</script>
+
+<style>
+.jui-search-root {
+  flex-direction: row;
+  align-items: center;
+  height: var(--jui-size-xl, 52px);
+  padding-left: var(--jui-space-3, 12px);
+  padding-right: var(--jui-space-3, 12px);
+  border-radius: var(--jui-radius-pill, 999px);
+  background-color: var(--jui-search-bg, #F1F3F6);
+  border-width: 1px;
+  border-style: solid;
+  border-color: transparent;
+  /* 焦点动效 v2：仅底色 + 描边，140ms，无位移 */
+  transition-property: background-color, border-color;
+  transition-duration: var(--jui-duration-fast, 140ms);
+  transition-timing-function: var(--jui-ease-standard, cubic-bezier(0.4, 0, 0.2, 1));
+}
+.jui-search-focused {
+  background-color: var(--jui-color-surface, #FFFFFF);
+  border-color: var(--jui-color-primary-border, #C7D7FF);
+}
+.jui-search-disabled {
+  opacity: 0.5;
+}
+.jui-search-icon {
+  width: 14px;
+  height: 14px;
+  margin-right: var(--jui-space-2, 8px);
+  flex-shrink: 0;
+  position: relative;
+}
+.jui-search-glass {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border-width: 1.5px;
+  border-style: solid;
+  border-color: var(--jui-color-text-tertiary, #9AA3B2);
+}
+.jui-search-handle {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  width: 6px;
+  height: 1.5px;
+  border-radius: 1px;
+  background-color: var(--jui-color-text-tertiary, #9AA3B2);
+  transform: rotate(45deg);
+}
+.jui-search-input {
+  flex: 1;
+  font-size: var(--jui-font-size-md, 14px);
+  color: var(--jui-color-text, #1F2430);
+  background-color: transparent;
+}
+.jui-search-clear {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background-color: var(--jui-color-border-strong, #C9CFD9);
+  align-items: center;
+  justify-content: center;
+  margin-left: var(--jui-space-2, 8px);
+  /* 按压反馈 v2：状态跟随 scale(0.98)，无自动回弹 */
+  transition-property: transform;
+  transition-duration: var(--jui-duration-tap, 120ms);
+  transition-timing-function: var(--jui-ease-decelerate, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.jui-search-clear:active {
+  transform: scale(0.98);
+}
+.jui-search-clear-x {
+  font-size: 11px;
+  color: var(--jui-color-surface, #FFFFFF);
+  line-height: 16px;
+}
+.jui-search-action {
+  margin-left: var(--jui-space-2, 8px);
+}
+</style>

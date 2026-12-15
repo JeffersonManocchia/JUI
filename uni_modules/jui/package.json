@@ -1,0 +1,20 @@
+{
+  "id": "jui",
+  "name": "JUI",
+  "version": "0.1.0",
+  "description": "JUI - lightweight business component library for uni-app x Vapor",
+  "main": "index.uts",
+  "license": "MIT",
+  "keywords": [
+    "uni-app-x",
+    "vapor",
+    "uvue",
+    "components",
+    "jui"
+  ],
+  "easycom": {
+    "custom": {
+      "^j-(.*)": "uni_modules/jui/components/j-$1/j-$1.uvue"
+    }
+  }
+}

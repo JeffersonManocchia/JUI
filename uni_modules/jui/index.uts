@@ -1,0 +1,28 @@
+import { setJuiConfig, getJuiConfig, useJuiConfig } from './composables/use-jui-config'
+
+export type JuiMotionMode = 'full' | 'reduced' | 'none'
+
+export interface JuiInstallOptions {
+  prefix?: string
+  theme?: 'light' | 'dark'
+  motion?: JuiMotionMode
+}
+
+/**
+ * 全局安装入口。
+ *
+ * 注意：uni-app x 蒸汽模式不支持 app.config.globalProperties，
+ * 因此这里不挂载 $jui。组件统一通过 useJuiConfig() 读取配置，
+ * 宿主代码可通过 app.provide('jui', getJuiConfig()) 获得同一份配置对象。
+ */
+export default {
+  install(app: any, options: JuiInstallOptions = {}) {
+    setJuiConfig(options)
+    const config = getJuiConfig()
+    if (typeof app.provide === 'function') {
+      app.provide('jui', config)
+    }
+  }
+}
+
+export { getJuiConfig, setJuiConfig, useJuiConfig }

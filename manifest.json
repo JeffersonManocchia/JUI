@@ -1,0 +1,12 @@
+{
+  "name": "JUI P0 组件示例",
+  "appid": "__UNI__JUIDEMO",
+  "description": "JUI uni-app x Vapor 组件库示例工程",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "uni-app-x": {
+    "vapor": true,
+    "vapor-default-script-lang": "ts",
+    "styleIsolationVersion": "2"
+  }
+}

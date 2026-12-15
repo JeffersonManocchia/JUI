@@ -1,0 +1,10 @@
+import App from './App.uvue'
+import { createSSRApp } from 'vue'
+import JUI from '@/uni_modules/jui'
+
+export function createApp() {
+  const app = createSSRApp(App)
+  // 全局配置可选：按需安装时不写这两行也能使用全部组件
+  app.use(JUI, { theme: 'light', motion: 'full' })
+  return { app }
+}

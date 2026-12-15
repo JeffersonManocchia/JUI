@@ -1,0 +1,174 @@
+<template>
+  <text class="jui-count-down-text" :class="juiCountDownText" :style="textStyle">{{ displayText }}</text>
+</template>
+
+<script setup lang="uts">
+import { useJuiConfig } from '../../composables/use-jui-config'
+
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: ['jui-count-down-text']
+})
+
+type CountdownPayload = {
+  days: number
+  hours: number
+  minutes: number
+  seconds: number
+  total: number
+}
+
+const props = withDefaults(defineProps<{
+  timestamp?: number
+  duration?: number
+  autoStart?: boolean
+  format?: string
+  juiCountDownText?: string
+}>(), {
+  timestamp: 0,
+  duration: 0,
+  autoStart: true,
+  format: 'HH:mm:ss',
+  juiCountDownText: ''
+})
+
+const emit = defineEmits<{
+  (e: 'change', payload: CountdownPayload): void
+  (e: 'start'): void
+  (e: 'stop'): void
+  (e: 'finish'): void
+}>()
+
+const config = useJuiConfig()
+const displayText = ref<string>('')
+const textStyle = ref<string>('')
+const running = ref<boolean>(false)
+const finished = ref<boolean>(false)
+
+let timerReturn: ReturnType<typeof setTimeout> | null = null
+let deadline = 0
+let initialSeconds = 0
+let remaining = 0
+let nextTickAt = 0
+
+const pad = (n: number): string => (n < 10 ? '0' + n : '' + n)
+
+function computeSeconds(): number {
+  if (props.timestamp > 0) {
+    return Math.max(0, Math.floor((props.timestamp - Date.now()) / 1000))
+  }
+  return Math.max(0, Math.floor(props.duration))
+}
+
+function breakdown(total: number): CountdownPayload {
+  const days = Math.floor(total / 86400)
+  const hours = Math.floor((total % 86400) / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = total % 60
+  return { days: days, hours: hours, minutes: minutes, seconds: seconds, total: total }
+}
+
+function render(total: number): void {
+  const p = breakdown(total)
+  let text = props.format
+  text = text.replace('DD', pad(p.days))
+  text = text.replace('HH', pad(p.hours))
+  text = text.replace('mm', pad(p.minutes))
+  text = text.replace('ss', pad(p.seconds))
+  displayText.value = text
+  emit('change', p)
+  // 秒级极轻透明度反馈，非 scale 脉冲
+  if (config.motion === 'full') {
+    textStyle.value = 'opacity:0.6;'
+    setTimeout(() => { textStyle.value = 'opacity:1;' }, 20)
+  }
+}
+
+function tick(): void {
+  remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+  render(remaining)
+  if (remaining <= 0) {
+    stop(false)
+    if (!finished.value) {
+      finished.value = true
+      emit('finish')
+    }
+    return
+  }
+  // 自校正：对齐到下一个整秒边界
+  const now = Date.now()
+  nextTickAt += 1000
+  const delay = Math.max(0, nextTickAt - now)
+  timerReturn = setTimeout(tick, delay)
+}
+
+function start(): void {
+  if (running.value) return
+  if (finished.value) {
+    reset()
+  }
+  if (remaining <= 0) {
+    initialSeconds = computeSeconds()
+    remaining = initialSeconds
+    deadline = Date.now() + remaining * 1000
+  } else {
+    deadline = Date.now() + remaining * 1000
+  }
+  nextTickAt = Date.now()
+  running.value = true
+  finished.value = false
+  render(remaining)
+  emit('start')
+  timerReturn = setTimeout(tick, 1000)
+}
+
+function stop(emitEvent: boolean = true): void {
+  if (timerReturn != null) {
+    clearTimeout(timerReturn)
+    timerReturn = null
+  }
+  if (running.value && emitEvent) {
+    emit('stop')
+  }
+  running.value = false
+}
+
+function pause(): void {
+  if (remaining > 0) {
+    remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+  }
+  stop(true)
+}
+
+function reset(): void {
+  stop(false)
+  finished.value = false
+  remaining = props.timestamp > 0 ? computeSeconds() : Math.floor(props.duration)
+  deadline = Date.now() + remaining * 1000
+  render(remaining)
+}
+
+onMounted(() => {
+  remaining = props.timestamp > 0 ? computeSeconds() : Math.floor(props.duration)
+  render(remaining)
+  if (props.autoStart && remaining > 0) {
+    start()
+  }
+})
+
+onUnmounted(() => {
+  stop(false)
+})
+
+defineExpose({ start, pause, reset })
+</script>
+
+<style>
+.jui-count-down-text {
+  font-size: var(--jui-font-size-display, 28px);
+  color: var(--jui-color-text, #1F2430);
+  font-weight: var(--jui-font-weight-medium, 500);
+  letter-spacing: 1px;
+  line-height: var(--jui-line-height-xl, 28px);
+}
+</style>

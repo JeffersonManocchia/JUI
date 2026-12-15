@@ -1,0 +1,247 @@
+<template>
+  <view class="jui-swipe-root" :class="juiSwipeRoot">
+    <view class="jui-swipe-actions" :class="juiSwipeActions">
+      <slot name="actions">
+        <view
+          v-for="(action, index) in actions"
+          :key="index"
+          class="jui-swipe-action"
+          :class="[actionTypeClass(action), juiSwipeAction]"
+          @click="onAction(action, index)"
+        >
+          <text class="jui-swipe-action-text" :class="revealed ? 'jui-swipe-label-in' : ''">{{ action.text }}</text>
+        </view>
+      </slot>
+    </view>
+    <view
+      ref="contentRef"
+      class="jui-swipe-content"
+      :class="juiSwipeContent"
+      @touchstart="onTouchStart"
+      @touchmove="onTouchMove"
+      @touchend="onTouchEnd"
+      @touchcancel="onTouchEnd"
+      @click="onContentClick"
+    >
+      <slot />
+    </view>
+  </view>
+</template>
+
+<script setup lang="uts">
+import { animateTranslateX, DURATION_REVEAL, DURATION_BASE } from '../../motion'
+import { useJuiConfig } from '../../composables/use-jui-config'
+
+type SwipeAction = {
+  text: string
+  type?: 'default' | 'primary' | 'danger'
+}
+
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: [
+    'jui-swipe-content', 'jui-swipe-actions', 'jui-swipe-action', 'jui-swipe-root'
+  ]
+})
+
+const props = withDefaults(defineProps<{
+  actions?: SwipeAction[]
+  disabled?: boolean
+  threshold?: number
+  autoClose?: boolean
+  juiSwipeContent?: string
+  juiSwipeActions?: string
+  juiSwipeAction?: string
+  juiSwipeRoot?: string
+}>(), {
+  actions: () => [] as SwipeAction[],
+  disabled: false,
+  threshold: 0.3,
+  autoClose: true,
+  juiSwipeContent: '',
+  juiSwipeActions: '',
+  juiSwipeAction: '',
+  juiSwipeRoot: ''
+})
+
+const emit = defineEmits<{
+  (e: 'open'): void
+  (e: 'close'): void
+  (e: 'action', payload: { index: number, item: SwipeAction }): void
+}>()
+
+const config = useJuiConfig()
+const contentRef = ref<UniElement | null>(null)
+const revealed = ref<boolean>(false)
+let revealTimer: ReturnType<typeof setTimeout> | null = null
+
+const ACTION_WIDTH = 80
+let translateX = 0
+let startX = 0
+let startTranslate = 0
+let dragging = false
+let moved = false
+let lastY = 0
+let decided = false
+let horizontal = false
+
+function applyTransform(x: number): void {
+  translateX = x
+  if (contentRef.value != null) {
+    contentRef.value!.style.setProperty('transform', 'translateX(' + x + 'px)')
+  }
+}
+
+function actionTypeClass(action: SwipeAction): string {
+  if (action.type === 'danger') return 'jui-swipe-action-danger'
+  if (action.type === 'primary') return 'jui-swipe-action-primary'
+  return 'jui-swipe-action-default'
+}
+
+function open(): void {
+  animateTranslateX(contentRef.value!, translateX, -ACTION_WIDTH, DURATION_REVEAL, config.motion)
+  applyTransform(-ACTION_WIDTH)
+  // 辅助元素错峰：主体启动 40ms 后操作图标淡入（v2 语言）
+  if (config.motion !== 'none') {
+    revealTimer = setTimeout(() => { revealed.value = true }, 40)
+  } else {
+    revealed.value = true
+  }
+  emit('open')
+}
+
+function close(): void {
+  animateTranslateX(contentRef.value!, translateX, 0, DURATION_BASE, config.motion)
+  applyTransform(0)
+  if (revealTimer != null) {
+    clearTimeout(revealTimer)
+    revealTimer = null
+  }
+  revealed.value = false
+  emit('close')
+}
+
+function toggle(): void {
+  if (translateX < -1) close()
+  else open()
+}
+
+function onTouchStart(event: UniTouchEvent): void {
+  if (props.disabled) return
+  const touch = event.changedTouches.length > 0 ? event.changedTouches[0] : event.touches[0]
+  if (touch == null) return
+  startX = touch.clientX
+  lastY = touch.clientY
+  startTranslate = translateX
+  dragging = true
+  moved = false
+  decided = false
+  horizontal = false
+}
+
+function onTouchMove(event: UniTouchEvent): void {
+  if (!dragging || props.disabled) return
+  const touch = event.changedTouches.length > 0 ? event.changedTouches[0] : event.touches[0]
+  if (touch == null) return
+  const dx = touch.clientX - startX
+  const dy = touch.clientY - lastY
+
+  // 方向仲裁：首次明显移动时判定水平/垂直，垂直则放弃本次手势交给列表滚动
+  if (!decided && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+    decided = true
+    horizontal = Math.abs(dx) > Math.abs(dy)
+  }
+  if (!horizontal) return
+
+  moved = true
+  let next = startTranslate + dx
+  // 阻尼边界：左侧最多超出 20px，右侧最多回弹 16px
+  if (next < -ACTION_WIDTH - 20) next = -ACTION_WIDTH - 20
+  if (next > 16) next = 16
+  applyTransform(next)
+}
+
+function onTouchEnd(): void {
+  if (!dragging) return
+  dragging = false
+  if (!moved || !horizontal) return
+  const shouldOpen = translateX < -(ACTION_WIDTH * props.threshold)
+  if (shouldOpen) open()
+  else close()
+}
+
+function onContentClick(): void {
+  if (moved) {
+    moved = false
+    return
+  }
+  if (translateX < -1) close()
+}
+
+function onAction(item: SwipeAction, index: number): void {
+  emit('action', { index: index, item: item })
+  if (props.autoClose) close()
+}
+
+onUnmounted(() => {
+  dragging = false
+  contentRef.value = null
+  if (revealTimer != null) {
+    clearTimeout(revealTimer)
+    revealTimer = null
+  }
+})
+
+defineExpose({ open, close, toggle })
+</script>
+
+<style>
+.jui-swipe-root {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--jui-radius-md, 8px);
+}
+.jui-swipe-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 80px;
+  flex-direction: row;
+}
+.jui-swipe-action {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+.jui-swipe-action-default {
+  background-color: var(--jui-color-text-secondary, #5B6472);
+}
+.jui-swipe-action-primary {
+  background-color: var(--jui-color-primary, #2F62E5);
+}
+.jui-swipe-action-danger {
+  background-color: var(--jui-swipe-action-danger, #E5484D);
+}
+.jui-swipe-action-text {
+  font-size: var(--jui-font-size-sm, 13px);
+  color: var(--jui-color-text-inverse, #FFFFFF);
+  line-height: var(--jui-line-height-md, 20px);
+  opacity: 0;
+  transform: translateX(4px);
+  /* v2 错峰淡入：140ms 减速，无超调 */
+  transition-property: opacity, transform;
+  transition-duration: var(--jui-duration-fast, 140ms);
+  transition-timing-function: var(--jui-ease-decelerate, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.jui-swipe-label-in {
+  opacity: 1;
+  transform: translateX(0px);
+}
+.jui-swipe-content {
+  position: relative;
+  z-index: 1;
+  background-color: var(--jui-color-surface, #FFFFFF);
+  will-change: transform;
+}
+</style>

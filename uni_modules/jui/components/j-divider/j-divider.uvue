@@ -1,0 +1,72 @@
+<template>
+  <view v-if="direction === 'vertical'" class="jui-divider-root jui-divider-vertical" :class="juiDividerLine">
+    <slot />
+  </view>
+  <view v-else-if="!hasText" class="jui-divider-root jui-divider-hline" :class="juiDividerLine">
+    <slot />
+  </view>
+  <view v-else class="jui-divider-root jui-divider-htext">
+    <view class="jui-divider-hline-flex" :class="juiDividerLine" />
+    <slot>
+      <text class="jui-divider-text" :class="juiDividerText">{{ text }}</text>
+    </slot>
+    <view class="jui-divider-hline-flex" :class="juiDividerLine" />
+  </view>
+</template>
+
+<script setup lang="uts">
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: ['jui-divider-line', 'jui-divider-text']
+})
+
+const props = withDefaults(defineProps<{
+  direction?: 'horizontal' | 'vertical'
+  dashed?: boolean
+  text?: string
+  juiDividerLine?: string
+  juiDividerText?: string
+}>(), {
+  direction: 'horizontal',
+  dashed: false,
+  text: '',
+  juiDividerLine: '',
+  juiDividerText: ''
+})
+
+const hasText = computed<boolean>(() => {
+  return props.text.length > 0 || $slots.default != null
+})
+</script>
+
+<style>
+.jui-divider-root {
+  flex-direction: row;
+}
+.jui-divider-vertical {
+  width: 1px;
+  align-self: stretch;
+  background-color: var(--jui-divider-color, #E4E7ED);
+}
+.jui-divider-hline {
+  height: 1px;
+  width: 100%;
+  background-color: var(--jui-divider-color, #E4E7ED);
+}
+.jui-divider-htext {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+}
+.jui-divider-hline-flex {
+  flex: 1;
+  height: 1px;
+  background-color: var(--jui-divider-color, #E4E7ED);
+}
+.jui-divider-text {
+  font-size: var(--jui-font-size-xs, 12px);
+  color: var(--jui-color-text-tertiary, #9AA3B2);
+  margin-left: var(--jui-space-3, 12px);
+  margin-right: var(--jui-space-3, 12px);
+}
+</style>

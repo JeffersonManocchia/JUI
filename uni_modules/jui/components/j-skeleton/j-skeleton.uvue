@@ -1,0 +1,117 @@
+<template>
+  <view v-if="loading" class="jui-skeleton-block" :class="juiSkeletonBlock">
+    <view v-if="avatar" class="jui-skeleton-avatar jui-skeleton-shape" :class="juiSkeletonAvatar" />
+    <view class="jui-skeleton-lines">
+      <view
+        v-for="i in rows"
+        :key="i"
+        class="jui-skeleton-line jui-skeleton-shape"
+        :class="[juiSkeletonLine, i === rows ? 'jui-skeleton-line-short' : '']"
+      />
+    </view>
+    <view v-if="animate" ref="sheenRef" class="jui-skeleton-sheen" />
+  </view>
+  <slot v-else />
+</template>
+
+<script setup lang="uts">
+import { shimmer } from '../../motion'
+import { useJuiConfig } from '../../composables/use-jui-config'
+
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: [
+    'jui-skeleton-avatar', 'jui-skeleton-line', 'jui-skeleton-block'
+  ]
+})
+
+const props = withDefaults(defineProps<{
+  loading?: boolean
+  rows?: number
+  avatar?: boolean
+  animate?: boolean
+  juiSkeletonAvatar?: string
+  juiSkeletonLine?: string
+  juiSkeletonBlock?: string
+}>(), {
+  loading: true,
+  rows: 3,
+  avatar: false,
+  animate: true,
+  juiSkeletonAvatar: '',
+  juiSkeletonLine: '',
+  juiSkeletonBlock: ''
+})
+
+const config = useJuiConfig()
+const sheenRef = ref<UniElement | null>(null)
+let sheenAnim: UniAnimation | null = null
+
+function startSheen(): void {
+  if (!props.animate || config.motion === 'none' || sheenRef.value == null) return
+  sheenAnim = shimmer(sheenRef.value!, config.motion)
+}
+
+function stopSheen(): void {
+  if (sheenAnim != null) {
+    sheenAnim.cancel()
+    sheenAnim = null
+  }
+}
+
+onMounted(() => {
+  startSheen()
+})
+
+onUnmounted(() => {
+  stopSheen()
+})
+
+watch(() => props.animate, (v: boolean) => {
+  if (v) startSheen()
+  else stopSheen()
+})
+</script>
+
+<style>
+.jui-skeleton-block {
+  position: relative;
+  flex-direction: row;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: var(--jui-space-2, 8px);
+}
+.jui-skeleton-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--jui-radius-pill, 999px);
+  margin-right: var(--jui-space-3, 12px);
+  flex-shrink: 0;
+}
+.jui-skeleton-lines {
+  flex: 1;
+  flex-direction: column;
+}
+.jui-skeleton-line {
+  height: 12px;
+  border-radius: var(--jui-radius-sm, 6px);
+  margin-bottom: var(--jui-space-2, 8px);
+  width: 100%;
+}
+.jui-skeleton-line-short {
+  width: 60%;
+}
+.jui-skeleton-shape {
+  background-color: var(--jui-skeleton-base, #EEF1F5);
+}
+.jui-skeleton-sheen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 60%;
+  height: 100%;
+  background-color: var(--jui-skeleton-sheen, #F4F6F9);
+  opacity: 0.6;
+  will-change: transform;
+}
+</style>

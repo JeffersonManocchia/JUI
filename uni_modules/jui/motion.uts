@@ -1,0 +1,192 @@
+/**
+ * JUI Motion — 动效语言 v2「利落落位 Crisp & Certain」
+ * 统一封装，供所有 P0 组件调用；禁止在组件内复制关键帧常量。
+ *
+ * 三条铁律：单向无超调 · 快起稳停 · 位移对齐 4px 网格。
+ * 仅动 transform / opacity；鸿蒙蒸汽模式下动画元素不得 flatten。
+ */
+
+export const DURATION_TAP: number = 120
+export const DURATION_FAST: number = 140
+export const DURATION_BASE: number = 200
+export const DURATION_REVEAL: number = 240
+export const DURATION_LOOP: number = 1200
+
+// 主动效曲线：仅减速，无超调（控制点 y 均 <= 1）
+export const EASE_DECELERATE: string = 'cubic-bezier(0.22, 1, 0.36, 1)'
+// 对称缓动：颜色 / 透明度
+export const EASE_STANDARD: string = 'cubic-bezier(0.4, 0, 0.2, 1)'
+// 循环微光
+export const EASE_BREATHE: string = 'cubic-bezier(0.4, 0, 0.6, 1)'
+
+function settle(el: UniElement, prop: string, value: string, anim: UniAnimation | null): void {
+  if (anim != null) {
+    anim.onfinish = (_: UniAnimationPlaybackEvent) => {
+      el.style.setProperty(prop, value)
+      anim.cancel()
+    }
+  } else {
+    el.style.setProperty(prop, value)
+  }
+}
+
+/**
+ * 单向滑行落位：translateX。展开/收起共用，无超调。
+ * mode: full | reduced | none
+ */
+export function animateTranslateX(
+  el: UniElement,
+  from: number,
+  to: number,
+  duration: number,
+  mode: string = 'full'
+): UniAnimation | null {
+  const target = 'translateX(' + to + 'px)'
+  if (mode === 'none') {
+    el.style.setProperty('transform', target)
+    return null
+  }
+  if (mode === 'reduced') {
+    const a = el.animate(
+      [{ opacity: 0.6 }, { opacity: 1 }],
+      { duration: DURATION_TAP, easing: 'linear' }
+    )
+    settle(el, 'transform', target, a)
+    return a
+  }
+  const anim = el.animate(
+    [
+      { transform: 'translateX(' + from + 'px)' },
+      { transform: target }
+    ],
+    { duration: duration, easing: EASE_DECELERATE, fill: 'forwards' }
+  )
+  settle(el, 'transform', target, anim)
+  return anim
+}
+
+/**
+ * 指示器滑移：translateX + scaleX，单段无回弹（tabs / steps）。
+ */
+export function animateIndicator(
+  el: UniElement,
+  fromX: number,
+  toX: number,
+  fromScale: number,
+  toScale: number,
+  duration: number,
+  mode: string = 'full'
+): UniAnimation | null {
+  const target = 'translateX(' + toX + 'px) scaleX(' + toScale + ')'
+  if (mode === 'none') {
+    el.style.setProperty('transform', target)
+    return null
+  }
+  if (mode === 'reduced') {
+    const a = el.animate(
+      [{ opacity: 0.6 }, { opacity: 1 }],
+      { duration: DURATION_TAP, easing: 'linear' }
+    )
+    settle(el, 'transform', target, a)
+    return a
+  }
+  const anim = el.animate(
+    [
+      { transform: 'translateX(' + fromX + 'px) scaleX(' + fromScale + ')' },
+      { transform: target }
+    ],
+    { duration: duration, easing: EASE_DECELERATE, fill: 'forwards' }
+  )
+  settle(el, 'transform', target, anim)
+  return anim
+}
+
+/**
+ * 进度线推进：scaleX 单段（steps）。
+ */
+export function animateScaleX(
+  el: UniElement,
+  from: number,
+  to: number,
+  duration: number,
+  mode: string = 'full'
+): UniAnimation | null {
+  const target = 'scaleX(' + to + ')'
+  if (mode === 'none') {
+    el.style.setProperty('transform', target)
+    return null
+  }
+  if (mode === 'reduced') {
+    const a = el.animate(
+      [{ opacity: 0.6 }, { opacity: 1 }],
+      { duration: DURATION_TAP, easing: 'linear' }
+    )
+    settle(el, 'transform', target, a)
+    return a
+  }
+  const anim = el.animate(
+    [
+      { transform: 'scaleX(' + from + ')' },
+      { transform: target }
+    ],
+    { duration: duration, easing: EASE_DECELERATE, fill: 'forwards' }
+  )
+  settle(el, 'transform', target, anim)
+  return anim
+}
+
+/**
+ * 辅助元素错峰淡入：opacity + translateX 4px 微移（swipe 删除图标）。
+ * delay 由调用方控制（<= 40ms）。
+ */
+export function fadeInShift(
+  el: UniElement,
+  duration: number,
+  delay: number,
+  mode: string = 'full'
+): UniAnimation | null {
+  if (mode === 'none') {
+    el.style.setProperty('opacity', '1')
+    el.style.setProperty('transform', 'translateX(0px)')
+    return null
+  }
+  if (mode === 'reduced') {
+    const a = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DURATION_TAP, easing: 'linear' })
+    settle(el, 'opacity', '1', a)
+    return a
+  }
+  const anim = el.animate(
+    [
+      { opacity: 0, transform: 'translateX(4px)' },
+      { opacity: 1, transform: 'translateX(0px)' }
+    ],
+    { duration: duration, delay: delay, easing: EASE_DECELERATE, fill: 'forwards' }
+  )
+  if (anim != null) {
+    anim.onfinish = (_: UniAnimationPlaybackEvent) => {
+      el.style.setProperty('opacity', '1')
+      el.style.setProperty('transform', 'translateX(0px)')
+      anim.cancel()
+    }
+  }
+  return anim
+}
+
+/**
+ * 骨架微光：单向平移循环。组件卸载时必须 cancel 返回的实例。
+ */
+export function shimmer(el: UniElement, mode: string = 'full'): UniAnimation | null {
+  if (mode === 'none') return null
+  return el.animate(
+    [
+      { transform: 'translateX(-100%)' },
+      { transform: 'translateX(100%)' }
+    ],
+    {
+      duration: DURATION_LOOP,
+      easing: EASE_BREATHE,
+      iterations: Infinity,
+      fill: 'forwards'
+    }
+  )
+}

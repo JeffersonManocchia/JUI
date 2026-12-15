@@ -1,0 +1,91 @@
+<template>
+  <view class="jui-read-more-root">
+    <view
+      ref="contentRef"
+      class="jui-read-more-content"
+      :class="[expanded ? 'jui-read-more-expanded' : '', juiReadMoreContent]"
+      :style="contentStyle"
+    >
+      <slot>{{ content }}</slot>
+    </view>
+    <view v-if="hasAction" class="jui-read-more-action-wrap" @click="toggle">
+      <slot name="action">
+        <text class="jui-read-more-action" :class="juiReadMoreAction">{{ expanded ? collapseText : expandText }}</text>
+      </slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="uts">
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: ['jui-read-more-content', 'jui-read-more-action']
+})
+
+const props = withDefaults(defineProps<{
+  content?: string
+  maxLines?: number
+  expandText?: string
+  collapseText?: string
+  modelValue?: boolean
+  juiReadMoreContent?: string
+  juiReadMoreAction?: string
+}>(), {
+  content: '',
+  maxLines: 3,
+  expandText: '',
+  collapseText: '',
+  modelValue: false,
+  juiReadMoreContent: '',
+  juiReadMoreAction: ''
+})
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: boolean): void
+  (e: 'change', value: boolean): void
+}>()
+
+const expanded = ref<boolean>(props.modelValue)
+const lineHeight = 20
+const contentStyle = computed<string>(() => {
+  if (expanded.value) return 'max-height: none;'
+  return 'max-height: ' + (lineHeight * props.maxLines) + 'px;'
+})
+
+const hasAction = computed<boolean>(() => {
+  return $slots.action != null || props.expandText.length > 0 || props.collapseText.length > 0
+})
+
+function toggle(): void {
+  expanded.value = !expanded.value
+  emit('update:modelValue', expanded.value)
+  emit('change', expanded.value)
+}
+
+watch(() => props.modelValue, (v: boolean) => {
+  expanded.value = v
+})
+</script>
+
+<style>
+.jui-read-more-root {
+  flex-direction: column;
+}
+.jui-read-more-content {
+  font-size: var(--jui-font-size-md, 14px);
+  color: var(--jui-color-text, #1F2430);
+  line-height: var(--jui-line-height-md, 20px);
+  overflow: hidden;
+  transition-property: max-height;
+  transition-duration: var(--jui-duration-base, 200ms);
+  transition-timing-function: var(--jui-ease-decelerate, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.jui-read-more-action-wrap {
+  margin-top: var(--jui-space-2, 8px);
+}
+.jui-read-more-action {
+  font-size: var(--jui-font-size-md, 14px);
+  color: var(--jui-read-more-link, #2F62E5);
+  line-height: var(--jui-line-height-md, 20px);
+}
+</style>

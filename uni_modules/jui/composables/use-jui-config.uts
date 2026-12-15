@@ -1,0 +1,39 @@
+export type JuiMotionMode = 'full' | 'reduced' | 'none'
+
+export interface JuiConfig {
+  prefix: string
+  theme: 'light' | 'dark'
+  motion: JuiMotionMode
+}
+
+export interface JuiConfigInput {
+  prefix?: string
+  theme?: 'light' | 'dark'
+  motion?: JuiMotionMode
+}
+
+let currentConfig: JuiConfig = {
+  prefix: 'j',
+  theme: 'light',
+  motion: 'full'
+}
+
+export function setJuiConfig(next: JuiConfigInput): void {
+  if (next.prefix != null && next.prefix.length > 0) {
+    currentConfig.prefix = next.prefix
+  }
+  if (next.theme != null) {
+    currentConfig.theme = next.theme
+  }
+  if (next.motion != null) {
+    currentConfig.motion = next.motion
+  }
+}
+
+export function getJuiConfig(): JuiConfig {
+  return currentConfig
+}
+
+export function useJuiConfig(): JuiConfig {
+  return getJuiConfig()
+}
