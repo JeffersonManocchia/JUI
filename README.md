@@ -1,5 +1,9 @@
 # JUI
 
+![license](https://img.shields.io/badge/license-MIT-blue.svg)
+![version](https://img.shields.io/badge/version-v0.1.0-green.svg)
+![uni-app x](https://img.shields.io/badge/uni--app%20x-Vapor-4F62CD.svg)
+
 > 面向 **uni-app x 蒸汽模式（Vapor）** 的轻量业务组件库。补齐 uni-ui x 的组件空缺，沿用年轻、克制的视觉语言，把性能约束写进每一个组件。
 
 **当前状态**：P0 十个组件已实现 · Vapor-only · MIT · v0.1.0
