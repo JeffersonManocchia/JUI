@@ -129,7 +129,7 @@ export function createApp() {
 
 ## 组件清单（P1）
 
-P1 按验证成本分三批开发，逐批在独立分支交付，真机验证通过后合并 main。当前 **batch1、batch2 已实现**：
+P1 按验证成本分三批开发，逐批在独立分支交付，真机验证通过后合并 main。当前 **P1 九组件全部实现**（分布在 batch1/2/3 三个分支，待验证后逐一合并）：
 
 | 组件 | 说明 | 分类 | DOM 预算 | 批次 |
 |---|---|---|---|---|
@@ -139,7 +139,9 @@ P1 按验证成本分三批开发，逐批在独立分支交付，真机验证�
 | [j-grid](uni_modules/jui/components/j-grid/README.md) | 宫格，数据驱动 + item 作用域插槽 | 布局 | 1+3n | batch2 ✅ |
 | [j-pagination](uni_modules/jui/components/j-pagination/README.md) | 分页，滑动窗口页码 + v-model | 导航 | 1+2n | batch2 ✅ |
 | [j-back-top](uni_modules/jui/components/j-back-top/README.md) | 返回顶部，阈值显隐 + 淡入 | 导航 | 1 | batch2 ✅ |
-| j-notice-bar / j-action-sheet / j-drop-down | 公告栏 / 操作面板 / 下拉筛选 | 浮层交互 | — | batch3 规划中 |
+| [j-notice-bar](uni_modules/jui/components/j-notice-bar/README.md) | 公告栏，多条轮播 + 类型配色 + 关闭 | 浮层 | 2+n | batch3 ✅ |
+| [j-action-sheet](uni_modules/jui/components/j-action-sheet/README.md) | 底部操作面板，遮罩 + 单向滑入 | 浮层 | 2+2n | batch3 ✅ |
+| [j-drop-down](uni_modules/jui/components/j-drop-down/README.md) | 下拉筛选，v-model + 单向展开 | 浮层 | 2+n | batch3 ✅ |
 
 完整契约见 [P1 组件规范](docs/JUI-P1-COMPONENT-SPECS.md)。二维码、条形码、签名板等需原生能力的组件不进入核心包，后续以独立 companion 插件按需提供。
 

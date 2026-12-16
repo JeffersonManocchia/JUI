@@ -173,22 +173,24 @@
 
 ---
 
-## 8–10. batch3 组件契约（简表，开工时细化）
+## 8–10. batch3 组件契约（已实现）
+
+> 三个浮层/交互组件的显隐动效统一用 CSS transition 驱动（与 `j-back-top` 一致），曲线 `--jui-ease-decelerate`，单向无超调；内部状态机 `rendered`/`active` 保证退出动画播完才移除节点。`motion=none` 时瞬时切换。文案全部由 props 传入，组件内零中文硬编码。
 
 ### 8. `j-notice-bar`
-- 定位：公告栏。`texts: string[]`、`type: 'info' | 'success' | 'warning'`、`closable`、`scrollable`。
-- 轮播用单向 translateX 滑移（v2 状态迁移 280ms）；关闭用高度/opacity 收起。
-- 事件 `click(index)`、`close()`。
+- Props：`texts: string[]`、`type`（info/success/warning）、`closable`、`scrollable`（true）、`interval`（3000）。
+- 轮播：track `translateX(-index*100%)` 单向 280ms；关闭 `opacity`+`translateY(-4px)` 淡出 200ms。
+- Events：`click(index)`、`close()`（动画结束触发）。卸载清理定时器。
 
 ### 9. `j-action-sheet`
-- 定位：底部操作面板。`v-model:show`、`actions: {text, disabled}[]`、`title`、`cancelText`。
-- 遮罩淡入 + 面板 translateY 单向滑入（v2 揭示型 240ms），关闭单向滑出。
-- 事件 `select(index)`、`cancel()`、`close()`。卸载 cancel 动画。
+- Props：`show`（v-model:show）、`actions: {text, disabled}[]`、`title`、`cancelText`。
+- 进入：遮罩 opacity 0→1 + 面板 `translateY(100%→0)` 单向 240ms；退出反向，播完才 `rendered=false`。
+- Events：`update:show(false)`、`select({action,index})`、`cancel()`、`close()`。disabled 项不触发。
 
 ### 10. `j-drop-down`
-- 定位：下拉筛选。`v-model`、`options`、`label`、`multiple`。
-- 面板展开用 opacity + translateY 单向（v2 200ms）；选中项颜色过渡无动画。
-- 事件 `change(value)`、`open()`、`close()`。
+- Props：`modelValue`（v-model）、`options: {label,value}[]`、`label`、`multiple`（预留，当前单选不生效）。
+- 面板 `opacity`+`translateY(-4px→0)` 单向 200ms；箭头 `rotate(0→180deg)`；选中靠颜色/字重无位移动效。
+- Events：`update:modelValue`、`change`、`open()`、`close()`。卸载清理定时器。
 
 ---
 
