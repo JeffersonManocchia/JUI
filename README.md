@@ -129,14 +129,16 @@ export function createApp() {
 
 ## 组件清单（P1）
 
-P1 按验证成本分三批开发，逐批在独立分支交付，真机验证通过后合并 main。当前 **batch1 已实现**：
+P1 按验证成本分三批开发，逐批在独立分支交付，真机验证通过后合并 main。当前 **batch1、batch2 已实现**：
 
 | 组件 | 说明 | 分类 | DOM 预算 | 批次 |
 |---|---|---|---|---|
 | [j-avatar](uni_modules/jui/components/j-avatar/README.md) | 头像，图片 / 文字 / 占位三态 + 失败降级 | 静态 | 1–2 | batch1 ✅ |
 | [j-progress](uni_modules/jui/components/j-progress/README.md) | 线性进度，scaleX 单向推进 + 自定义文字 | 数据 | 2–3 | batch1 ✅ |
 | [j-count-to](uni_modules/jui/components/j-count-to/README.md) | 数字滚动，减速无超调 + 千分位 | 数据 | 1 | batch1 ✅ |
-| j-grid / j-pagination / j-back-top | 宫格 / 分页 / 返回顶部 | 布局导航 | — | batch2 规划中 |
+| [j-grid](uni_modules/jui/components/j-grid/README.md) | 宫格，数据驱动 + item 作用域插槽 | 布局 | 1+3n | batch2 ✅ |
+| [j-pagination](uni_modules/jui/components/j-pagination/README.md) | 分页，滑动窗口页码 + v-model | 导航 | 1+2n | batch2 ✅ |
+| [j-back-top](uni_modules/jui/components/j-back-top/README.md) | 返回顶部，阈值显隐 + 淡入 | 导航 | 1 | batch2 ✅ |
 | j-notice-bar / j-action-sheet / j-drop-down | 公告栏 / 操作面板 / 下拉筛选 | 浮层交互 | — | batch3 规划中 |
 
 完整契约见 [P1 组件规范](docs/JUI-P1-COMPONENT-SPECS.md)。二维码、条形码、签名板等需原生能力的组件不进入核心包，后续以独立 companion 插件按需提供。
