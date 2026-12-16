@@ -34,8 +34,9 @@ const props = withDefaults(defineProps<{
   juiDividerText: ''
 })
 
+const slots = useSlots()
 const hasText = computed<boolean>(() => {
-  return props.text.length > 0 || $slots.default != null
+  return props.text.length > 0 || slots.default != null
 })
 </script>
 

@@ -52,8 +52,9 @@ const contentStyle = computed<string>(() => {
   return 'max-height: ' + (lineHeight * props.maxLines) + 'px;'
 })
 
+const slots = useSlots()
 const hasAction = computed<boolean>(() => {
-  return $slots.action != null || props.expandText.length > 0 || props.collapseText.length > 0
+  return slots.action != null || props.expandText.length > 0 || props.collapseText.length > 0
 })
 
 function toggle(): void {
