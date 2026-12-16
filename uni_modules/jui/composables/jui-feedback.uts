@@ -1,0 +1,185 @@
+/**
+ * JUI Feedback Store — 命令式 API 的模块级响应式单例。
+ *
+ * UTS 约束（必须遵守）：
+ * 1. reactive state 定义在模块级，保证全 App 单例，绝不放入函数内部。
+ * 2. function 声明不能作为值传递，对外暴露一律用箭头函数包装。
+ * 3. timer 在 hide / 切换时清理，宿主卸载时也会调用 hideAll。
+ * 4. 回调函数不放进 reactive state（UTS 中函数作为响应式字段易出问题），
+ *    统一存模块级普通变量。
+ *
+ * 架构：业务调 jui.showXxx() → 写 state → <j-feedback-host /> 响应式渲染。
+ */
+
+export type JuiToastType = 'default' | 'success' | 'error' | 'warning' | 'loading'
+export type JuiToastPosition = 'center' | 'top' | 'bottom'
+export type JuiNotifyType = 'info' | 'success' | 'warning' | 'error'
+
+export interface JuiToastOptions {
+  type?: JuiToastType
+  message?: string
+  duration?: number
+  position?: JuiToastPosition
+  mask?: boolean
+}
+
+export interface JuiNotifyOptions {
+  type?: JuiNotifyType
+  message?: string
+  duration?: number
+  closable?: boolean
+  onClick?: () => void
+}
+
+export interface JuiModalOptions {
+  title?: string
+  content?: string
+  showCancel?: boolean
+  confirmText?: string
+  cancelText?: string
+  onConfirm?: () => void
+  onCancel?: () => void
+}
+
+// reactive state 采用官方写法：直接 reactive(对象)，字段类型靠初始值推断。
+// 不用 `as` 断言对象字面量（UTS 不支持对对象字面量做类型断言）。
+// 类型安全由函数入参的 Options 接口约束，state 内部字段用 string/bool 基础类型。
+export const state = reactive({
+  active: '',
+  toast: {
+    type: 'default',
+    message: '',
+    position: 'center',
+    mask: false
+  },
+  notify: {
+    type: 'info',
+    message: '',
+    closable: false
+  },
+  modal: {
+    title: '',
+    content: '',
+    showCancel: true,
+    confirmText: '',
+    cancelText: ''
+  }
+})
+
+// 回调存模块级普通变量（非响应式）
+let notifyClickCb: (() => void) | null = null
+let modalConfirmCb: (() => void) | null = null
+let modalCancelCb: (() => void) | null = null
+let autoTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearAutoTimer(): void {
+  if (autoTimer != null) {
+    clearTimeout(autoTimer)
+    autoTimer = null
+  }
+}
+
+function doShowToast(options: JuiToastOptions): void {
+  clearAutoTimer()
+  state.toast.type = options.type ?? 'default'
+  state.toast.message = options.message ?? ''
+  state.toast.position = options.position ?? 'center'
+  state.toast.mask = options.mask ?? false
+  state.active = 'toast'
+  const duration = options.duration ?? 2000
+  if (duration > 0 && state.toast.type !== 'loading') {
+    autoTimer = setTimeout(() => { doHideToast() }, duration)
+  }
+}
+
+function doHideToast(): void {
+  clearAutoTimer()
+  if (state.active === 'toast') state.active = ''
+}
+
+function doShowNotify(options: JuiNotifyOptions): void {
+  clearAutoTimer()
+  state.notify.type = options.type ?? 'info'
+  state.notify.message = options.message ?? ''
+  state.notify.closable = options.closable ?? false
+  notifyClickCb = options.onClick ?? null
+  state.active = 'notify'
+  const duration = options.duration ?? 2500
+  if (duration > 0) {
+    autoTimer = setTimeout(() => { doHideNotify() }, duration)
+  }
+}
+
+function doHideNotify(): void {
+  clearAutoTimer()
+  if (state.active === 'notify') {
+    notifyClickCb = null
+    state.active = ''
+  }
+}
+
+function doShowModal(options: JuiModalOptions): void {
+  clearAutoTimer()
+  state.modal.title = options.title ?? ''
+  state.modal.content = options.content ?? ''
+  state.modal.showCancel = options.showCancel ?? true
+  state.modal.confirmText = options.confirmText ?? ''
+  state.modal.cancelText = options.cancelText ?? ''
+  modalConfirmCb = options.onConfirm ?? null
+  modalCancelCb = options.onCancel ?? null
+  state.active = 'modal'
+}
+
+function doConfirmModal(): void {
+  const cb = modalConfirmCb
+  doHideModal()
+  if (cb != null) cb()
+}
+
+function doCancelModal(): void {
+  const cb = modalCancelCb
+  doHideModal()
+  if (cb != null) cb()
+}
+
+function doHideModal(): void {
+  clearAutoTimer()
+  if (state.active === 'modal') {
+    modalConfirmCb = null
+    modalCancelCb = null
+    state.active = ''
+  }
+}
+
+function doHideAll(): void {
+  clearAutoTimer()
+  notifyClickCb = null
+  modalConfirmCb = null
+  modalCancelCb = null
+  state.active = ''
+}
+
+function doNotifyClick(): void {
+  if (notifyClickCb != null) notifyClickCb()
+}
+
+/** 命令式 API 门面。全部用箭头函数包装，满足 UTS「函数不能作为值传递」约束。 */
+export const jui = {
+  showToast: (options: JuiToastOptions): void => doShowToast(options),
+  hideToast: (): void => doHideToast(),
+  showNotify: (options: JuiNotifyOptions): void => doShowNotify(options),
+  hideNotify: (): void => doHideNotify(),
+  showModal: (options: JuiModalOptions): void => doShowModal(options),
+  hideModal: (): void => doHideModal(),
+  hideAll: (): void => doHideAll()
+}
+
+/** 宿主组件的动作入口（读取 state 用上面导出的 state）。 */
+export const feedbackActions = {
+  hideToast: (): void => doHideToast(),
+  hideNotify: (): void => doHideNotify(),
+  confirmModal: (): void => doConfirmModal(),
+  cancelModal: (): void => doCancelModal(),
+  hideModal: (): void => doHideModal(),
+  notifyClick: (): void => doNotifyClick()
+}

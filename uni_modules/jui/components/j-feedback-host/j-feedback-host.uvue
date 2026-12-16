@@ -1,0 +1,285 @@
+<template>
+  <!-- 唯一的根容器：常驻挂载一次，按 store.active 渲染三类命令式浮层 -->
+  <view class="jui-feedback-host">
+    <!-- ============ TOAST ============ -->
+    <view
+      v-if="state.active === 'toast'"
+      class="jui-feedback-toast-mask"
+      :class="[
+        { 'jui-feedback-mask-on': state.toast.mask },
+        'jui-feedback-toast-wrap-' + state.toast.position
+      ]"
+    >
+      <view
+        class="jui-feedback-toast"
+        :class="[juiFeedbackToast, 'jui-feedback-toast-' + state.toast.type]"
+      >
+        <text
+          v-if="state.toast.type !== 'default' && state.toast.type !== 'loading'"
+          class="jui-feedback-toast-icon"
+          :class="juiFeedbackToastIcon"
+        >{{ toastIcon }}</text>
+        <view
+          v-else-if="state.toast.type === 'loading'"
+          class="jui-feedback-toast-spinner"
+          :class="juiFeedbackToastSpinner"
+        ></view>
+        <text class="jui-feedback-toast-msg" :class="juiFeedbackToastMsg">{{ state.toast.message }}</text>
+      </view>
+    </view>
+
+    <!-- ============ NOTIFY ============ -->
+    <view
+      v-if="state.active === 'notify'"
+      class="jui-feedback-notify"
+      :class="[juiFeedbackNotify, 'jui-feedback-notify-' + state.notify.type]"
+        @click.stop="onNotifyClick"
+      >
+      <text class="jui-feedback-notify-msg" :class="juiFeedbackNotifyMsg">{{ state.notify.message }}</text>
+      <text
+        v-if="state.notify.closable"
+        class="jui-feedback-notify-close"
+        :class="juiFeedbackNotifyClose"
+        @click.stop="onNotifyClose"
+      >×</text>
+    </view>
+
+    <!-- ============ MODAL ============ -->
+    <view v-if="state.active === 'modal'" class="jui-feedback-modal-mask" @click="onMaskClick">
+      <view class="jui-feedback-modal" :class="juiFeedbackModal" @click.stop>
+        <text v-if="state.modal.title" class="jui-feedback-modal-title" :class="juiFeedbackModalTitle">{{ state.modal.title }}</text>
+        <text v-if="state.modal.content" class="jui-feedback-modal-content" :class="juiFeedbackModalContent">{{ state.modal.content }}</text>
+        <view class="jui-feedback-modal-actions" :class="juiFeedbackModalActions">
+          <view
+            v-if="state.modal.showCancel"
+            class="jui-feedback-modal-btn jui-feedback-modal-btn-cancel"
+            :class="juiFeedbackModalBtnCancel"
+            @click="onCancel"
+          ><text class="jui-feedback-modal-btn-text">{{ cancelText }}</text></view>
+          <view
+            class="jui-feedback-modal-btn jui-feedback-modal-btn-confirm"
+            :class="juiFeedbackModalBtnConfirm"
+            @click="onConfirm"
+          ><text class="jui-feedback-modal-btn-text">{{ confirmText }}</text></view>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup>
+import { state, feedbackActions } from '../../composables/jui-feedback'
+import { useJuiConfig } from '../../composables/use-jui-config'
+
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: [
+    'jui-feedback-toast', 'jui-feedback-toast-icon', 'jui-feedback-toast-msg',
+    'jui-feedback-toast-spinner', 'jui-feedback-notify', 'jui-feedback-notify-msg',
+    'jui-feedback-notify-close', 'jui-feedback-modal', 'jui-feedback-modal-title',
+    'jui-feedback-modal-content', 'jui-feedback-modal-actions',
+    'jui-feedback-modal-btn-cancel', 'jui-feedback-modal-btn-confirm'
+  ]
+})
+
+// props 接收外部类名：模板里用同名 camelCase 变量
+const props = defineProps({
+  juiFeedbackToast: { type: String, default: '' },
+  juiFeedbackToastIcon: { type: String, default: '' },
+  juiFeedbackToastMsg: { type: String, default: '' },
+  juiFeedbackToastSpinner: { type: String, default: '' },
+  juiFeedbackNotify: { type: String, default: '' },
+  juiFeedbackNotifyMsg: { type: String, default: '' },
+  juiFeedbackNotifyClose: { type: String, default: '' },
+  juiFeedbackModal: { type: String, default: '' },
+  juiFeedbackModalTitle: { type: String, default: '' },
+  juiFeedbackModalContent: { type: String, default: '' },
+  juiFeedbackModalActions: { type: String, default: '' },
+  juiFeedbackModalBtnCancel: { type: String, default: '' },
+  juiFeedbackModalBtnConfirm: { type: String, default: '' }
+})
+
+const config = useJuiConfig()
+
+// 图标用符号字符（非中文硬编码）；语义由 type 决定
+const toastIcon = computed(() => {
+  const t = state.toast.type
+  if (t === 'success') return '✓'
+  if (t === 'error') return '×'
+  if (t === 'warning') return '!'
+  return ''
+})
+
+const confirmText = computed(() => state.modal.confirmText || 'OK')
+const cancelText = computed(() => state.modal.cancelText || 'Cancel')
+
+function onNotifyClick() { feedbackActions.notifyClick() }
+function onNotifyClose() { feedbackActions.hideNotify() }
+function onMaskClick() { /* 点击遮罩不关闭 modal：防误触 */ }
+function onConfirm() { feedbackActions.confirmModal() }
+function onCancel() { feedbackActions.cancelModal() }
+
+onUnmounted(() => { feedbackActions.hideToast() })
+</script>
+
+<style>
+.jui-feedback-host {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+/* ---------- TOAST ---------- */
+.jui-feedback-toast-mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+/* 位置类在 mask 上，用 flex 垂直分布，避免百分比 transform */
+.jui-feedback-toast-wrap-center { justify-content: center; }
+.jui-feedback-toast-wrap-top { justify-content: flex-start; padding-top: 96px; }
+.jui-feedback-toast-wrap-bottom { justify-content: flex-end; padding-bottom: 96px; }
+.jui-feedback-mask-on {
+  background-color: rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+.jui-feedback-toast {
+  max-width: 280px;
+  padding: 12px 18px;
+  border-radius: var(--jui-radius-lg, 12px);
+  background-color: rgba(32, 36, 44, 0.92);
+  flex-direction: row;
+  align-items: center;
+  opacity: 1;
+  transition: opacity var(--jui-duration-fast, 140ms) var(--jui-ease-standard, cubic-bezier(0.4, 0, 0.2, 1));
+}
+.jui-feedback-toast-icon {
+  font-size: 18px;
+  color: #FFFFFF;
+  margin-right: 8px;
+  line-height: 20px;
+}
+.jui-feedback-toast-success .jui-feedback-toast-icon { color: #22C55E; }
+.jui-feedback-toast-error .jui-feedback-toast-icon { color: #EF4444; }
+.jui-feedback-toast-warning .jui-feedback-toast-icon { color: #F59E0B; }
+.jui-feedback-toast-msg {
+  font-size: var(--jui-font-size-md, 14px);
+  color: #FFFFFF;
+  line-height: 20px;
+}
+.jui-feedback-toast-spinner {
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  border-width: 2px;
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.3);
+  border-top-color: #FFFFFF;
+  border-radius: 10px;
+}
+
+/* ---------- NOTIFY ---------- */
+.jui-feedback-notify {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  min-height: 44px;
+  padding: 12px 16px;
+  flex-direction: row;
+  align-items: center;
+  background-color: var(--jui-color-primary, #2F62E5);
+  pointer-events: auto;
+  transition: transform var(--jui-duration-reveal, 240ms) var(--jui-ease-decelerate, cubic-bezier(0.22, 1, 0.36, 1)),
+              opacity var(--jui-duration-fast, 140ms) var(--jui-ease-standard, cubic-bezier(0.4, 0, 0.2, 1));
+}
+.jui-feedback-notify-success { background-color: #16A34A; }
+.jui-feedback-notify-warning { background-color: #D97706; }
+.jui-feedback-notify-error { background-color: #DC2626; }
+.jui-feedback-notify-msg {
+  flex: 1;
+  font-size: var(--jui-font-size-md, 14px);
+  color: #FFFFFF;
+  line-height: 20px;
+}
+.jui-feedback-notify-close {
+  width: 24px;
+  font-size: 20px;
+  color: #FFFFFF;
+  text-align: center;
+  line-height: 20px;
+  margin-left: 8px;
+}
+
+/* ---------- MODAL ---------- */
+.jui-feedback-modal-mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  opacity: 1;
+  transition: opacity var(--jui-duration-base, 200ms) var(--jui-ease-standard, cubic-bezier(0.4, 0, 0.2, 1));
+}
+.jui-feedback-modal {
+  width: 300px;
+  padding: 24px 20px 12px 20px;
+  border-radius: var(--jui-radius-lg, 12px);
+  background-color: var(--jui-color-surface, #FFFFFF);
+  transition: transform var(--jui-duration-reveal, 240ms) var(--jui-ease-decelerate, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.jui-feedback-modal-title {
+  font-size: var(--jui-font-size-lg, 17px);
+  font-weight: 600;
+  color: var(--jui-color-text, #1F2430);
+  line-height: 24px;
+  text-align: center;
+}
+.jui-feedback-modal-content {
+  font-size: var(--jui-font-size-md, 14px);
+  color: var(--jui-color-text-secondary, #6B7280);
+  line-height: 22px;
+  text-align: center;
+  margin-top: 10px;
+}
+.jui-feedback-modal-actions {
+  flex-direction: row;
+  margin-top: 22px;
+}
+.jui-feedback-modal-btn {
+  flex: 1;
+  height: 44px;
+  border-radius: var(--jui-radius-md, 8px);
+  align-items: center;
+  justify-content: center;
+}
+.jui-feedback-modal-btn-cancel {
+  background-color: var(--jui-color-fill, #F1F3F6);
+  margin-right: 8px;
+}
+.jui-feedback-modal-btn-confirm {
+  background-color: var(--jui-color-primary, #2F62E5);
+}
+.jui-feedback-modal-btn-text {
+  font-size: var(--jui-font-size-md, 14px);
+  font-weight: 500;
+  color: var(--jui-color-text, #1F2430);
+  line-height: 20px;
+}
+.jui-feedback-modal-btn-confirm .jui-feedback-modal-btn-text {
+  color: #FFFFFF;
+}
+</style>

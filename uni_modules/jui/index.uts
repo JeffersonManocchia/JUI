@@ -1,4 +1,5 @@
 import { setJuiConfig, getJuiConfig, useJuiConfig } from './composables/use-jui-config'
+import { jui } from './composables/jui-feedback'
 
 export type JuiMotionMode = 'full' | 'reduced' | 'none'
 
@@ -26,3 +27,4 @@ export default {
 }
 
 export { getJuiConfig, setJuiConfig, useJuiConfig }
+export { jui }
