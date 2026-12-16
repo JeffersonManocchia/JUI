@@ -1,0 +1,147 @@
+<template>
+  <view class="jui-pagination" :class="juiPagination">
+    <view
+      class="jui-pagination-btn"
+      :class="[currentPage <= 1 ? 'jui-pagination-disabled' : '', juiPaginationBtn]"
+      @click="onPrev"
+    >
+      <text class="jui-pagination-arrow" :class="juiPaginationText">‹</text>
+    </view>
+    <view
+      v-for="p in pages"
+      :key="p"
+      class="jui-pagination-page"
+      :class="[p === currentPage ? 'jui-pagination-active' : '', juiPaginationBtn]"
+      @click="onSelect(p)"
+    >
+      <text class="jui-pagination-num" :class="juiPaginationText">{{ p }}</text>
+    </view>
+    <view
+      class="jui-pagination-btn"
+      :class="[currentPage >= totalPages ? 'jui-pagination-disabled' : '', juiPaginationBtn]"
+      @click="onNext"
+    >
+      <text class="jui-pagination-arrow" :class="juiPaginationText">›</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="uts">
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: ['jui-pagination', 'jui-pagination-btn', 'jui-pagination-text']
+})
+
+const props = withDefaults(defineProps<{
+  modelValue?: number
+  total?: number
+  pageSize?: number
+  maxPages?: number
+  juiPagination?: string
+  juiPaginationBtn?: string
+  juiPaginationText?: string
+}>(), {
+  modelValue: 1,
+  total: 0,
+  pageSize: 10,
+  maxPages: 5,
+  juiPagination: '',
+  juiPaginationBtn: '',
+  juiPaginationText: ''
+})
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: number): void
+  (e: 'change', value: number): void
+}>()
+
+const totalPages = computed<number>(() => {
+  if (props.pageSize <= 0) return 0
+  return Math.ceil(props.total / props.pageSize)
+})
+
+const currentPage = computed<number>(() => {
+  if (totalPages.value <= 0) return 1
+  if (props.modelValue < 1) return 1
+  if (props.modelValue > totalPages.value) return totalPages.value
+  return props.modelValue
+})
+
+// 滑动窗口页码：当前页居中，钳制在 [1, totalPages]
+const pages = computed<number[]>(() => {
+  const count = totalPages.value
+  const max = props.maxPages > 0 ? props.maxPages : 5
+  if (count <= 0) return []
+  if (count <= max) {
+    const out: number[] = []
+    for (let i = 1; i <= count; i++) out.push(i)
+    return out
+  }
+  const half = Math.floor(max / 2)
+  let start = currentPage.value - half
+  if (start < 1) start = 1
+  let end = start + max - 1
+  if (end > count) {
+    end = count
+    start = end - max + 1
+  }
+  const out: number[] = []
+  for (let i = start; i <= end; i++) out.push(i)
+  return out
+})
+
+function select(p: number): void {
+  if (p === currentPage.value) return
+  emit('update:modelValue', p)
+  emit('change', p)
+}
+
+function onPrev(): void {
+  if (currentPage.value > 1) select(currentPage.value - 1)
+}
+
+function onNext(): void {
+  if (currentPage.value < totalPages.value) select(currentPage.value + 1)
+}
+
+function onSelect(p: number): void {
+  select(p)
+}
+</script>
+
+<style>
+.jui-pagination {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.jui-pagination-btn,
+.jui-pagination-page {
+  min-width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  margin-left: 2px;
+  margin-right: 2px;
+  border-radius: var(--jui-radius-sm, 6px);
+  background-color: var(--jui-color-surface-muted, #F1F3F6);
+}
+.jui-pagination-active {
+  background-color: var(--jui-color-primary, #2F62E5);
+}
+.jui-pagination-disabled {
+  opacity: 0.4;
+}
+.jui-pagination-arrow,
+.jui-pagination-num {
+  font-size: var(--jui-font-size-md, 14px);
+  color: var(--jui-color-text, #1F2430);
+  line-height: 32px;
+  text-align: center;
+}
+.jui-pagination-active .jui-pagination-num {
+  color: var(--jui-color-text-inverse, #FFFFFF);
+  font-weight: var(--jui-font-weight-medium, 500);
+}
+</style>

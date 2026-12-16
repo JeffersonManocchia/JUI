@@ -1,0 +1,78 @@
+<template>
+  <view
+    class="jui-back-top"
+    :class="[visible ? 'jui-back-top-visible' : '', juiBackTop]"
+    :style="rootStyle"
+    @click="onClick"
+  >
+    <text class="jui-back-top-arrow" :class="juiBackTopArrow">↑</text>
+  </view>
+</template>
+
+<script setup lang="uts">
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: ['jui-back-top', 'jui-back-top-arrow']
+})
+
+const props = withDefaults(defineProps<{
+  scrollTop?: number
+  threshold?: number
+  bottom?: number
+  right?: number
+  juiBackTop?: string
+  juiBackTopArrow?: string
+}>(), {
+  scrollTop: 0,
+  threshold: 400,
+  bottom: 24,
+  right: 24,
+  juiBackTop: '',
+  juiBackTopArrow: ''
+})
+
+const emit = defineEmits<{
+  (e: 'click'): void
+}>()
+
+const visible = computed<boolean>(() => props.scrollTop >= props.threshold)
+
+const rootStyle = computed<string>(() => {
+  return 'bottom:' + props.bottom + 'px;right:' + props.right + 'px;'
+})
+
+function onClick(): void {
+  if (visible.value) emit('click')
+}
+</script>
+
+<style>
+.jui-back-top {
+  position: fixed;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--jui-back-top-bg, #FFFFFF);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--jui-color-border, #E4E7ED);
+  box-shadow: 0 2px 8px rgba(31, 36, 48, 0.10);
+  opacity: 0;
+  transform: translateY(4px);
+  transition-property: opacity, transform;
+  transition-duration: 200ms;
+  transition-timing-function: var(--jui-ease-decelerate, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.jui-back-top-visible {
+  opacity: 1;
+  transform: translateY(0px);
+}
+.jui-back-top-arrow {
+  font-size: var(--jui-font-size-lg, 18px);
+  color: var(--jui-color-primary, #2F62E5);
+  line-height: 40px;
+  text-align: center;
+}
+</style>

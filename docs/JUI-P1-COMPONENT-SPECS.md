@@ -151,23 +151,29 @@
 
 ---
 
-## 5–9. batch2 / batch3 组件契约（简表，实现前再细化）
-
-> 以下组件在各自批次开工时补充完整 props/events 表；此处先锁定定位、DOM 预算与动效归属，防止批次间口径漂移。
+## 5–7. batch2 组件契约（已实现）
 
 ### 5. `j-grid`
-- 定位：宫格布局，替代 `uni-grid`。`columns`（默认 3）、`gutter`、`border`。
-- slot `default` 内放 `j-grid-item`（batch2 一并实现），或 `{ icon, text }` 数据驱动。
-- 用 CSS grid；`itemClick(index)` 事件。无动效（纯布局）。
+- 定位：宫格布局，替代 `uni-grid`。数据驱动，v-for 生成基础节点，不创建子组件（契约 6）。
+- Props：`items: GridItem[]`（`{ text, icon?, value? }`）、`columns`（3）、`gutter`（0）、`border`（false）。
+- 布局：flex-wrap + `width: 100%/columns` + `padding: gutter/2`（box-sizing border-box）；不依赖 CSS grid（跨平台更稳）。
+- Slot：`item` 作用域 `{ item, index }`，覆盖默认图标+文字。
+- Event：`itemClick({ item, index })`。无动效。
 
 ### 6. `j-pagination`
-- 定位：页码分页。`total`、`pageSize`、`v-model:current`、`mode: 'page' | 'more'`。
-- 页码按钮用 `v-for` 基础节点；指示器无动效，当前页靠颜色/背景区分。
+- 定位：页码分页，滑动窗口。
+- Props：`modelValue`（1, v-model）、`total`（0）、`pageSize`（10）、`maxPages`（5）。
+- 总页数 `ceil(total/pageSize)`；current 钳制 `[1, totalPages]`；页码窗口以当前页居中、首尾收缩，不显示省略号（DOM 恒定）。
+- Events：`update:modelValue(number)`、`change(number)`。无动效，当前页靠背景/文字色区分。
 
 ### 7. `j-back-top`
-- 定位：滚动超过阈值后显示返回顶部按钮。`scrollTop`、`threshold`（默认 400）、`bottom`/`right`。
-- 显示/隐藏用 opacity + 4px 位移淡入（v2 揭示型 200ms），不缩放。
-- 点击 emit `click`，由业务执行滚动；组件不直接操作页面滚动。
+- 定位：滚动超过阈值后显示返回顶部按钮。`scrollTop`、`threshold`（400）、`bottom`/`right`（24）。
+- 显隐用 `opacity` + `translateY(4px→0)` 单向淡入（200ms v2 揭示型），不缩放、不回弹，曲线 `--jui-ease-decelerate`。
+- 点击 emit `click`（仅可见时触发），由业务执行滚动；组件不直接操作页面滚动。fixed 定位容器非拍平。
+
+---
+
+## 8–10. batch3 组件契约（简表，开工时细化）
 
 ### 8. `j-notice-bar`
 - 定位：公告栏。`texts: string[]`、`type: 'info' | 'success' | 'warning'`、`closable`、`scrollable`。

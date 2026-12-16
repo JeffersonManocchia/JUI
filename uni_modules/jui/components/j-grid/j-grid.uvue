@@ -1,0 +1,99 @@
+<template>
+  <view class="jui-grid" :class="juiGrid">
+    <view
+      v-for="(item, index) in items"
+      :key="index"
+      class="jui-grid-item"
+      :class="[border ? 'jui-grid-bordered' : '', juiGridItem]"
+      :style="itemStyle"
+      @click="onItemClick(item, index)"
+    >
+      <slot name="item" :item="item" :index="index">
+        <image
+          v-if="item.icon != null && item.icon.length > 0"
+          class="jui-grid-icon"
+          :class="juiGridIcon"
+          :src="item.icon"
+          mode="aspectFit"
+        />
+        <text class="jui-grid-label" :class="juiGridLabel">{{ item.text }}</text>
+      </slot>
+    </view>
+  </view>
+</template>
+
+<script setup lang="uts">
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: ['jui-grid', 'jui-grid-item', 'jui-grid-icon', 'jui-grid-label']
+})
+
+type GridItem = {
+  text: string
+  icon?: string
+  value?: string | number
+}
+
+const props = withDefaults(defineProps<{
+  items: GridItem[]
+  columns?: number
+  gutter?: number
+  border?: boolean
+  juiGrid?: string
+  juiGridItem?: string
+  juiGridIcon?: string
+  juiGridLabel?: string
+}>(), {
+  columns: 3,
+  gutter: 0,
+  border: false,
+  juiGrid: '',
+  juiGridItem: '',
+  juiGridIcon: '',
+  juiGridLabel: ''
+})
+
+const emit = defineEmits<{
+  (e: 'itemClick', payload: { item: GridItem, index: number }): void
+}>()
+
+const itemStyle = computed<string>(() => {
+  const w = 100 / props.columns
+  const half = props.gutter / 2
+  return 'width:' + w + '%;padding:' + half + 'px;box-sizing:border-box;'
+})
+
+function onItemClick(item: GridItem, index: number): void {
+  emit('itemClick', { item: item, index: index })
+}
+</script>
+
+<style>
+.jui-grid {
+  flex-direction: row;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.jui-grid-item {
+  align-items: center;
+  justify-content: center;
+  padding-top: var(--jui-space-3, 12px);
+  padding-bottom: var(--jui-space-3, 12px);
+}
+.jui-grid-bordered {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--jui-color-border, #E4E7ED);
+}
+.jui-grid-icon {
+  width: 28px;
+  height: 28px;
+  margin-bottom: var(--jui-space-2, 8px);
+}
+.jui-grid-label {
+  font-size: var(--jui-font-size-sm, 13px);
+  color: var(--jui-color-text, #1F2430);
+  line-height: var(--jui-line-height-md, 20px);
+  text-align: center;
+}
+</style>
