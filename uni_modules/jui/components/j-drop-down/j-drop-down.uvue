@@ -170,7 +170,7 @@ onUnmounted(() => {
   position: absolute;
   top: 44px;
   left: 0;
-  min-width: 100%;
+  right: 0;
   z-index: 100;
   background-color: var(--jui-color-surface, #FFFFFF);
   border-radius: var(--jui-radius-md, 8px);

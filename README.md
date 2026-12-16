@@ -6,7 +6,7 @@
 
 > 面向 **uni-app x 蒸汽模式（Vapor）** 的轻量业务组件库。补齐 uni-ui x 的组件空缺，沿用年轻、克制的视觉语言，把性能约束写进每一个组件。
 
-**当前状态**：P0 十个组件已实现 · Vapor-only · MIT · v0.1.0
+**当前状态**：P0 十组件 + P1 九组件 + P2 命令式三 API 已实现 · Vapor-only · MIT · v0.1.0
 
 ---
 
@@ -18,7 +18,7 @@ JUI is a lightweight business component library for **uni-app x Vapor**. It fill
 - One source, two consumption paths: easycom on-demand by default, `app.use(JUI)` for configuration only
 - Token-based theming with light/dark values and CSS-variable overrides
 - One motion language — **Crisp & Certain**: directional, fast-start, deterministic, no overshoot
-- 10 P0 components implemented, with per-component docs and a runnable demo project
+- 22 components/APIs implemented (10 P0 + 9 P1 + 3 imperative APIs), with per-component docs and a runnable demo project
 
 MIT licensed. Details in the Chinese sections below.
 
@@ -143,7 +143,24 @@ P1 按验证成本分三批开发，逐批在独立分支交付，真机验证�
 | [j-action-sheet](uni_modules/jui/components/j-action-sheet/README.md) | 底部操作面板，遮罩 + 单向滑入 | 浮层 | 2+2n | batch3 ✅ |
 | [j-drop-down](uni_modules/jui/components/j-drop-down/README.md) | 下拉筛选，v-model + 单向展开 | 浮层 | 2+n | batch3 ✅ |
 
-完整契约见 [P1 组件规范](docs/JUI-P1-COMPONENT-SPECS.md)。二维码、条形码、签名板等需原生能力的组件不进入核心包，后续以独立 companion 插件按需提供。
+完整契约见 [P1 组件规范](docs/JUI-P1-COMPONENT-SPECS.md)。
+
+## 组件清单（P2）
+
+P2 为命令式 API 组件：模块级 reactive store + 全局挂载一次 `<j-feedback-host />`，业务只调函数、不写浮层 DOM。分两批交付于独立分支，待验证后合并为 `p2`。
+
+| API / 组件 | 说明 | 分类 | DOM 预算 | 批次 |
+|---|---|---|---|---|
+| `jui.showToast()` | 轻提示，五类型 + 三位置 + 加载态 | 命令式 | 2–3 | batch1 ✅ |
+| `jui.showNotify()` | 顶部通知条，类型配色 + 可点击 | 命令式 | 2–3 | batch1 ✅ |
+| [j-feedback-host](uni_modules/jui/components/j-feedback-host/README.md) | 三类浮层渲染宿主，全局挂载一次 | 宿主 | 1 常驻 | batch1 ✅ |
+| `jui.showModal()` | 模态框，遮罩 + 确认/取消回调 | 命令式 | 4+n | batch2 ✅ |
+
+调用方式：`import { jui } from '@/uni_modules/jui'`。完整契约见 [P2 组件规范](docs/JUI-P2-COMPONENT-SPECS.md)。二维码、条形码、签名板等需原生 UTS 的组件不进入核心包，后续以独立 companion 插件按需提供。
+
+## 真机验证
+
+19 个组件 × 五端的逐项验证清单见 [JUI 真机验证清单](docs/JUI-DEVICE-TEST-CHECKLIST.md)，含动效检查、性能预算与问题记录表。分支验证通过后按 batch1 → batch2 → batch3 合并为 `p1`，P2 合并为 `p2`，最后由维护者确认后并入 main。
 
 ## 设计语言
 
@@ -164,6 +181,8 @@ P1 按验证成本分三批开发，逐批在独立分支交付，真机验证�
 - [设计 Token](docs/JUI-DESIGN-TOKENS.md)
 - [P0 组件契约](docs/JUI-P0-COMPONENT-SPECS.md)
 - [P1 组件契约](docs/JUI-P1-COMPONENT-SPECS.md)
+- [P2 组件契约](docs/JUI-P2-COMPONENT-SPECS.md)
+- [真机验证清单](docs/JUI-DEVICE-TEST-CHECKLIST.md)
 - [动效语言 v2](docs/JUI-MOTION-SPEC.md)
 - [工程结构与契约](docs/JUI-STAGE4-ENGINEERING.md)
 - [插件包说明](uni_modules/jui/readme.md)
@@ -175,16 +194,16 @@ P1 按验证成本分三批开发，逐批在独立分支交付，真机验证�
 | App · Android | 代码已适配，真机待验证 |
 | App · iOS | 代码已适配，真机待验证 |
 | App · HarmonyOS | 代码已适配（动画元素不拍平），真机待验证 |
-| Web（蒸汽模式） | 需 HBuilderX 5.41+ 验证；当前开发环境为 5.38 |
+| Web（蒸汽模式） | 需 HBuilderX 5.41+ 验证；当前开发环境为 5.39 |
 | 微信小程序 | 条件编译已预留（`getBoundingClientRectAsync`），待验证 |
 
 当前版本尚未完成真机五端回归与 DOM 实测。源码按官方文档逐项核对编写，示例工程可直接用于验证。
 
 ## 路线图
 
-- **v0.1（当前）**：P0 十组件实现、设计 Token、动效语言 v2、示例工程与文档
-- **v0.2**：真机五端冒烟、DOM 与帧率实测、编译问题修复、npm 发布
-- **v0.3**：P1 业务组件扩充、组件文档站、迁移说明
+- **v0.1（当前）**：P0 十组件 + P1 九组件 + P2 命令式三 API 实现、设计 Token、动效语言 v2、示例工程与文档
+- **v0.2（进行中）**：JUI-TEST 示例工程 H5 验证、真机五端冒烟、DOM 与帧率实测、编译问题修复
+- **v0.3**：npm 发布、组件文档站、从 uni-ui / uv-ui 的迁移说明
 - **后续**：原生能力以 companion 插件形式按需扩展，不进入核心包
 
 ## 许可

@@ -75,14 +75,14 @@ const hasHeader = computed<boolean>(() => {
   font-size: var(--jui-font-size-lg, 16px);
   color: var(--jui-color-text, #1F2430);
   font-weight: var(--jui-font-weight-semibold, 600);
-  lines: 1;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .jui-card-subtitle {
   font-size: var(--jui-font-size-sm, 13px);
   color: var(--jui-color-text-secondary, #5B6472);
   margin-top: var(--jui-space-1, 4px);
-  lines: 1;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .jui-card-extra {
