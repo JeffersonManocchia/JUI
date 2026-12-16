@@ -1,0 +1,206 @@
+<template>
+  <view class="jui-drop-down" :class="juiDropDown">
+    <view class="jui-dd-trigger" :class="juiDropDownTrigger" @click="toggle">
+      <text class="jui-dd-label" :class="juiDropDownLabel">{{ currentLabel }}</text>
+      <text class="jui-dd-arrow" :class="[opened ? 'jui-dd-arrow-open' : '', juiDropDownArrow]">⌄</text>
+    </view>
+    <view
+      v-if="rendered"
+      class="jui-dd-panel"
+      :class="[active ? 'jui-dd-panel-active' : '', juiDropDownPanel]"
+    >
+      <view
+        v-for="(opt, i) in options"
+        :key="i"
+        class="jui-dd-option"
+        :class="[isSelected(opt) ? 'jui-dd-option-active' : '', juiDropDownOption]"
+        @click="onSelect(opt)"
+      >
+        <text class="jui-dd-option-text" :class="juiDropDownOptionText">{{ opt.label }}</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="uts">
+import { useJuiConfig } from '../../composables/use-jui-config'
+
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: [
+    'jui-drop-down', 'jui-drop-down-trigger', 'jui-drop-down-label',
+    'jui-drop-down-arrow', 'jui-drop-down-panel',
+    'jui-drop-down-option', 'jui-drop-down-option-text'
+  ]
+})
+
+type DropOption = {
+  label: string
+  value: string | number
+}
+
+const props = withDefaults(defineProps<{
+  modelValue?: string | number | null
+  options: DropOption[]
+  label?: string
+  multiple?: boolean
+  juiDropDown?: string
+  juiDropDownTrigger?: string
+  juiDropDownLabel?: string
+  juiDropDownArrow?: string
+  juiDropDownPanel?: string
+  juiDropDownOption?: string
+  juiDropDownOptionText?: string
+}>(), {
+  modelValue: null as string | number | null,
+  label: '',
+  multiple: false,
+  juiDropDown: '',
+  juiDropDownTrigger: '',
+  juiDropDownLabel: '',
+  juiDropDownArrow: '',
+  juiDropDownPanel: '',
+  juiDropDownOption: '',
+  juiDropDownOptionText: ''
+})
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', value: string | number | null): void
+  (e: 'change', value: string | number | null): void
+  (e: 'open'): void
+  (e: 'close'): void
+}>()
+
+const config = useJuiConfig()
+const opened = ref<boolean>(false)
+const rendered = ref<boolean>(false)
+const active = ref<boolean>(false)
+let closeTimer: ReturnType<typeof setTimeout> | null = null
+
+const currentLabel = computed<string>(() => {
+  for (let i = 0; i < props.options.length; i++) {
+    if (props.options[i].value === props.modelValue) return props.options[i].label
+  }
+  return props.label
+})
+
+function isSelected(opt: DropOption): boolean {
+  return opt.value === props.modelValue
+}
+
+function clearCloseTimer(): void {
+  if (closeTimer != null) {
+    clearTimeout(closeTimer)
+    closeTimer = null
+  }
+}
+
+function openPanel(): void {
+  clearCloseTimer()
+  opened.value = true
+  rendered.value = true
+  if (config.motion === 'none') {
+    active.value = true
+  } else {
+    setTimeout(() => { active.value = true }, 20)
+  }
+  emit('open')
+}
+
+function closePanel(): void {
+  clearCloseTimer()
+  opened.value = false
+  active.value = false
+  const delay = config.motion === 'none' ? 0 : 200
+  closeTimer = setTimeout(() => {
+    rendered.value = false
+    emit('close')
+  }, delay)
+}
+
+function toggle(): void {
+  if (opened.value) closePanel()
+  else openPanel()
+}
+
+function onSelect(opt: DropOption): void {
+  emit('update:modelValue', opt.value)
+  emit('change', opt.value)
+  closePanel()
+}
+
+onUnmounted(() => {
+  clearCloseTimer()
+})
+</script>
+
+<style>
+.jui-drop-down {
+  position: relative;
+}
+.jui-dd-trigger {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding-left: var(--jui-space-3, 12px);
+  padding-right: var(--jui-space-3, 12px);
+  border-radius: var(--jui-radius-sm, 6px);
+  background-color: var(--jui-color-surface-muted, #F1F3F6);
+}
+.jui-dd-label {
+  font-size: var(--jui-font-size-sm, 13px);
+  color: var(--jui-color-text, #1F2430);
+  line-height: 36px;
+}
+.jui-dd-arrow {
+  margin-left: var(--jui-space-1, 4px);
+  font-size: var(--jui-font-size-md, 14px);
+  color: var(--jui-color-text-secondary, #6B7280);
+  line-height: 36px;
+  transform: rotate(0deg);
+  transition-property: transform;
+  transition-duration: 200ms;
+  transition-timing-function: var(--jui-ease-decelerate, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.jui-dd-arrow-open {
+  transform: rotate(180deg);
+}
+.jui-dd-panel {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  min-width: 100%;
+  z-index: 100;
+  background-color: var(--jui-color-surface, #FFFFFF);
+  border-radius: var(--jui-radius-md, 8px);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--jui-color-border, #E4E7ED);
+  box-shadow: 0 4px 12px rgba(31, 36, 48, 0.10);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition-property: opacity, transform;
+  transition-duration: 200ms;
+  transition-timing-function: var(--jui-ease-decelerate, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.jui-dd-panel-active {
+  opacity: 1;
+  transform: translateY(0px);
+}
+.jui-dd-option {
+  height: 40px;
+  padding-left: var(--jui-space-3, 12px);
+  padding-right: var(--jui-space-3, 12px);
+  justify-content: center;
+}
+.jui-dd-option-text {
+  font-size: var(--jui-font-size-sm, 13px);
+  color: var(--jui-color-text, #1F2430);
+  line-height: 40px;
+}
+.jui-dd-option-active .jui-dd-option-text {
+  color: var(--jui-color-primary, #2F62E5);
+  font-weight: var(--jui-font-weight-medium, 500);
+}
+</style>

@@ -1,0 +1,186 @@
+<template>
+  <view
+    v-if="rendered"
+    class="jui-notice-bar"
+    :class="[typeClass, dismissing ? 'jui-notice-bar-dismiss' : '', juiNoticeBar]"
+  >
+    <text class="jui-notice-bar-icon" :class="juiNoticeBarIcon">!</text>
+    <view class="jui-notice-bar-viewport">
+      <view class="jui-notice-bar-track" :style="trackStyle">
+        <text
+          v-for="(t, i) in texts"
+          :key="i"
+          class="jui-notice-bar-text"
+          :class="juiNoticeBarText"
+          @click="onItemClick(i)"
+        >{{ t }}</text>
+      </view>
+    </view>
+    <text
+      v-if="closable"
+      class="jui-notice-bar-close"
+      :class="juiNoticeBarClose"
+      @click="onClose"
+    >×</text>
+  </view>
+</template>
+
+<script setup lang="uts">
+defineOptions({
+  styleIsolation: 'isolated',
+  externalClasses: [
+    'jui-notice-bar', 'jui-notice-bar-icon',
+    'jui-notice-bar-text', 'jui-notice-bar-close'
+  ]
+})
+
+const props = withDefaults(defineProps<{
+  texts: string[]
+  type?: string
+  closable?: boolean
+  scrollable?: boolean
+  interval?: number
+  juiNoticeBar?: string
+  juiNoticeBarIcon?: string
+  juiNoticeBarText?: string
+  juiNoticeBarClose?: string
+}>(), {
+  type: 'info',
+  closable: false,
+  scrollable: true,
+  interval: 3000,
+  juiNoticeBar: '',
+  juiNoticeBarIcon: '',
+  juiNoticeBarText: '',
+  juiNoticeBarClose: ''
+})
+
+const emit = defineEmits<{
+  (e: 'click', index: number): void
+  (e: 'close'): void
+}>()
+
+const rendered = ref<boolean>(true)
+const dismissing = ref<boolean>(false)
+const current = ref<number>(0)
+let timer: ReturnType<typeof setInterval> | null = null
+
+const typeClass = computed<string>(() => {
+  if (props.type === 'success') return 'jui-notice-success'
+  if (props.type === 'warning') return 'jui-notice-warning'
+  return 'jui-notice-info'
+})
+
+const trackStyle = computed<string>(() => {
+  return 'transform:translateX(-' + (current.value * 100) + '%);'
+})
+
+function clearTimer(): void {
+  if (timer != null) {
+    clearInterval(timer)
+    timer = null
+  }
+}
+
+function startTimer(): void {
+  clearTimer()
+  if (!props.scrollable || props.texts.length <= 1) return
+  timer = setInterval(() => {
+    current.value = (current.value + 1) % props.texts.length
+  }, props.interval)
+}
+
+function onItemClick(index: number): void {
+  emit('click', index)
+}
+
+function onClose(): void {
+  if (dismissing.value) return
+  clearTimer()
+  dismissing.value = true
+  setTimeout(() => {
+    rendered.value = false
+    emit('close')
+  }, 200)
+}
+
+onMounted(() => {
+  startTimer()
+})
+
+watch(() => props.scrollable, () => { startTimer() })
+watch(() => props.texts.length, () => {
+  if (current.value >= props.texts.length) current.value = 0
+  startTimer()
+})
+
+onUnmounted(() => {
+  clearTimer()
+})
+</script>
+
+<style>
+.jui-notice-bar {
+  flex-direction: row;
+  align-items: center;
+  height: 40px;
+  padding-left: var(--jui-space-3, 12px);
+  padding-right: var(--jui-space-3, 12px);
+  border-radius: var(--jui-radius-md, 8px);
+  opacity: 1;
+  transform: translateY(0px);
+  transition-property: opacity, transform;
+  transition-duration: 200ms;
+  transition-timing-function: var(--jui-ease-decelerate, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.jui-notice-bar-dismiss {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+.jui-notice-info {
+  background-color: var(--jui-notice-info-bg, #EDF3FF);
+}
+.jui-notice-success {
+  background-color: var(--jui-notice-success-bg, #E8F7EE);
+}
+.jui-notice-warning {
+  background-color: var(--jui-notice-warning-bg, #FFF5E6);
+}
+.jui-notice-bar-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: var(--jui-space-2, 8px);
+  border-radius: 9999px;
+  font-size: var(--jui-font-size-sm, 13px);
+  color: var(--jui-color-text-inverse, #FFFFFF);
+  background-color: var(--jui-color-primary, #2F62E5);
+  line-height: 18px;
+  text-align: center;
+}
+.jui-notice-bar-viewport {
+  flex: 1;
+  overflow: hidden;
+}
+.jui-notice-bar-track {
+  flex-direction: row;
+  transition-property: transform;
+  transition-duration: 280ms;
+  transition-timing-function: var(--jui-ease-decelerate, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.jui-notice-bar-text {
+  width: 100%;
+  flex-shrink: 0;
+  font-size: var(--jui-font-size-sm, 13px);
+  color: var(--jui-color-text, #1F2430);
+  line-height: 40px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.jui-notice-bar-close {
+  margin-left: var(--jui-space-2, 8px);
+  font-size: var(--jui-font-size-lg, 18px);
+  color: var(--jui-color-text-secondary, #6B7280);
+  line-height: 40px;
+  text-align: center;
+}
+</style>
