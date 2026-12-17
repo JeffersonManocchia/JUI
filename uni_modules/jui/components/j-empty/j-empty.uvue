@@ -39,8 +39,9 @@ const props = withDefaults(defineProps<{
   juiEmptyFooter: ''
 })
 
+const slots = useSlots()
 const hasDescription = computed<boolean>(() => {
-  return props.description.length > 0 || $slots.default != null
+  return props.description.length > 0 || slots.default != null
 })
 </script>
 
