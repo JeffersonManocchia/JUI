@@ -186,9 +186,6 @@ defineExpose({ focus, blur, clear: onClear })
   transition-duration: var(--jui-duration-tap, 120ms);
   transition-timing-function: var(--jui-ease-decelerate, cubic-bezier(0.22, 1, 0.36, 1));
 }
-.jui-search-clear:active {
-  transform: scale(0.98);
-}
 .jui-search-clear-x {
   font-size: 11px;
   color: var(--jui-color-surface, #FFFFFF);

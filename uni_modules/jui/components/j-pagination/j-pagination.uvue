@@ -14,7 +14,7 @@
       :class="[p === currentPage ? 'jui-pagination-active' : '', juiPaginationBtn]"
       @click="onSelect(p)"
     >
-      <text class="jui-pagination-num" :class="juiPaginationText">{{ p }}</text>
+      <text class="jui-pagination-num" :class="[juiPaginationText, p === currentPage ? 'jui-pagination-num-active' : '']">{{ p }}</text>
     </view>
     <view
       class="jui-pagination-btn"
@@ -140,7 +140,7 @@ function onSelect(p: number): void {
   line-height: 32px;
   text-align: center;
 }
-.jui-pagination-active .jui-pagination-num {
+.jui-pagination-num-active {
   color: var(--jui-color-text-inverse, #FFFFFF);
   font-weight: var(--jui-font-weight-medium, 500);
 }

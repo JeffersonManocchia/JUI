@@ -4,17 +4,17 @@
       v-for="(item, index) in items"
       :key="index"
       class="jui-steps-item"
-      :class="[juiStepsItem, direction === 'vertical' ? 'jui-steps-item-v' : '']"
+      :class="[juiStepsItem, direction === 'vertical' ? 'jui-steps-item-v' : 'jui-steps-item-h']"
       @click="onItemClick(item, index)"
     >
-      <view class="jui-steps-dot-wrap">
+      <view class="jui-steps-dot-wrap" :class="direction === 'vertical' ? 'jui-steps-dot-wrap-v' : ''">
         <view
           class="jui-steps-dot"
           :class="[dotClass(item, index), juiStepsDot]"
         >
           <text v-if="statusOf(item, index) === 'finish'" class="jui-steps-check" :class="juiStepsTitle">✓</text>
           <text v-else-if="statusOf(item, index) === 'error'" class="jui-steps-check" :class="juiStepsTitle">×</text>
-          <text v-else class="jui-steps-index" :class="juiStepsTitle">{{ index + 1 }}</text>
+          <text v-else class="jui-steps-index" :class="[juiStepsTitle, statusOf(item, index) === 'process' ? 'jui-steps-index-process' : '']">{{ index + 1 }}</text>
         </view>
         <view
           v-if="index < items.length - 1"
@@ -22,7 +22,7 @@
           :class="[direction === 'vertical' ? 'jui-steps-line-v' : 'jui-steps-line-h', lineClass(item, index), juiStepsLine]"
         />
       </view>
-      <view class="jui-steps-text">
+      <view class="jui-steps-text" :class="direction === 'vertical' ? 'jui-steps-text-v' : ''">
         <text class="jui-steps-title" :class="[titleClass(item, index), juiStepsTitle]">{{ item.title }}</text>
         <text v-if="item.description" class="jui-steps-desc" :class="juiStepsDescription">{{ item.description }}</text>
       </view>
@@ -114,7 +114,7 @@ function onItemClick(item: StepItem, index: number): void {
   flex-direction: row;
   align-items: flex-start;
 }
-.jui-steps-horizontal .jui-steps-item {
+.jui-steps-item-h {
   flex-direction: column;
   align-items: center;
 }
@@ -125,7 +125,7 @@ function onItemClick(item: StepItem, index: number): void {
   justify-content: center;
   width: 100%;
 }
-.jui-steps-vertical .jui-steps-dot-wrap {
+.jui-steps-dot-wrap-v {
   width: 24px;
   align-self: flex-start;
   flex-direction: column;
@@ -168,7 +168,7 @@ function onItemClick(item: StepItem, index: number): void {
   color: var(--jui-color-text-tertiary, #9AA3B2);
   line-height: 16px;
 }
-.jui-steps-dot-process .jui-steps-index {
+.jui-steps-index-process {
   color: var(--jui-color-primary, #2F62E5);
 }
 .jui-steps-line {
@@ -198,7 +198,7 @@ function onItemClick(item: StepItem, index: number): void {
   flex-direction: column;
   align-items: center;
 }
-.jui-steps-vertical .jui-steps-text {
+.jui-steps-text-v {
   margin-top: 0;
   margin-left: var(--jui-space-2, 8px);
   align-items: flex-start;

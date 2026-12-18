@@ -221,9 +221,9 @@
 
 | 编号 | 平台 | 组件 | 现象 | 复现步骤 | 严重度 | 状态 | 修复提交 | 复测结果 |
 |---|---|---|---|---|---|---|---|---|
-| B-01 |  |  |  |  |  |  |  |  |
-| B-02 |  |  |  |  |  |  |  |  |
-| B-03 |  |  |  |  |  |  |  |  |
+| B-01 | App-Android | 多组件 | 编译期后代选择器与 `:active` 选择器被判 Invalid | 真机编译 j-steps / j-pagination / j-drop-down / j-search-bar / j-feedback-host | 中 | 已修 | 本分支 | 第三轮 App 编译 0 ERROR |
+| B-02 | App-Android | j-feedback-host | modal 确认/取消按钮点击无响应 | `jui.showModal` 后点击任一按钮 | 高 | 已修 | 本分支 | 真机点击确认后后端写操作成功 |
+| B-03 | App-Android | j-feedback-host | toast 图标 success/error/warning 颜色依赖后代选择器 | 触发三种类型 toast | 低 | 已修 | 本分支 | 真机 toast 文案与图标正常 |
 
 ---
 
@@ -231,7 +231,7 @@
 
 | 平台 | 设备 / 环境 | 系统版本 | HBuilderX 版本 | 测试日期 | 结论 |
 |---|---|---|---|---|---|
-| Android |  |  |  |  | ☐ 通过 ☐ 未通过 |
+| Android | OnePlus PJX110（1264×2780 / 560dpi） | Android 17（PJX110_17.0.1.200） | 5.39.2026120809 | 2026-12-18 | ☑ 通过（乡村互联试用工程，B-01~B-03 已修） |
 | iOS |  |  |  |  | ☐ 通过 ☐ 未通过 |
 | HarmonyOS |  |  |  |  | ☐ 通过 ☐ 未通过 |
 | H5 |  |  |  |  | ☐ 通过 ☐ 未通过 |

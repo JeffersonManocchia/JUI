@@ -16,7 +16,7 @@
         :class="[isSelected(opt) ? 'jui-dd-option-active' : '', juiDropDownOption]"
         @click="onSelect(opt)"
       >
-        <text class="jui-dd-option-text" :class="juiDropDownOptionText">{{ opt.label }}</text>
+        <text class="jui-dd-option-text" :class="[juiDropDownOptionText, isSelected(opt) ? 'jui-dd-option-text-active' : '']">{{ opt.label }}</text>
       </view>
     </view>
   </view>
@@ -199,7 +199,7 @@ onUnmounted(() => {
   color: var(--jui-color-text, #1F2430);
   line-height: 40px;
 }
-.jui-dd-option-active .jui-dd-option-text {
+.jui-dd-option-text-active {
   color: var(--jui-color-primary, #2F62E5);
   font-weight: var(--jui-font-weight-medium, 500);
 }

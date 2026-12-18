@@ -1,6 +1,6 @@
 <template>
   <!-- 唯一的根容器：常驻挂载一次，按 store.active 渲染三类命令式浮层 -->
-  <view class="jui-feedback-host">
+  <view class="jui-feedback-host" :class="state.active === 'modal' || state.active === 'notify' ? 'jui-feedback-host-interactive' : ''">
     <!-- ============ TOAST ============ -->
     <view
       v-if="state.active === 'toast'"
@@ -17,7 +17,7 @@
         <text
           v-if="state.toast.type !== 'default' && state.toast.type !== 'loading'"
           class="jui-feedback-toast-icon"
-          :class="juiFeedbackToastIcon"
+          :class="[juiFeedbackToastIcon, toastIconToneClass]"
         >{{ toastIcon }}</text>
         <view
           v-else-if="state.toast.type === 'loading'"
@@ -60,7 +60,7 @@
             class="jui-feedback-modal-btn jui-feedback-modal-btn-confirm"
             :class="juiFeedbackModalBtnConfirm"
             @click="onConfirm"
-          ><text class="jui-feedback-modal-btn-text">{{ confirmText }}</text></view>
+          ><text class="jui-feedback-modal-btn-text jui-feedback-modal-btn-text-confirm">{{ confirmText }}</text></view>
         </view>
       </view>
     </view>
@@ -110,6 +110,14 @@ const toastIcon = computed(() => {
   return ''
 })
 
+const toastIconToneClass = computed(() => {
+  const t = state.toast.type
+  if (t === 'success') return 'jui-feedback-toast-icon-success'
+  if (t === 'error') return 'jui-feedback-toast-icon-error'
+  if (t === 'warning') return 'jui-feedback-toast-icon-warning'
+  return ''
+})
+
 const confirmText = computed(() => state.modal.confirmText || 'OK')
 const cancelText = computed(() => state.modal.cancelText || 'Cancel')
 
@@ -131,6 +139,10 @@ onUnmounted(() => { feedbackActions.hideToast() })
   bottom: 0;
   z-index: 9999;
   pointer-events: none;
+}
+/* App 端父层 pointer-events:none 会吞掉子按钮点击，交互态必须显式打开 */
+.jui-feedback-host-interactive {
+  pointer-events: auto;
 }
 
 /* ---------- TOAST ---------- */
@@ -168,9 +180,9 @@ onUnmounted(() => { feedbackActions.hideToast() })
   margin-right: 8px;
   line-height: 20px;
 }
-.jui-feedback-toast-success .jui-feedback-toast-icon { color: #22C55E; }
-.jui-feedback-toast-error .jui-feedback-toast-icon { color: #EF4444; }
-.jui-feedback-toast-warning .jui-feedback-toast-icon { color: #F59E0B; }
+.jui-feedback-toast-icon-success { color: #22C55E; }
+.jui-feedback-toast-icon-error { color: #EF4444; }
+.jui-feedback-toast-icon-warning { color: #F59E0B; }
 .jui-feedback-toast-msg {
   font-size: var(--jui-font-size-md, 14px);
   color: #FFFFFF;
@@ -279,7 +291,7 @@ onUnmounted(() => { feedbackActions.hideToast() })
   color: var(--jui-color-text, #1F2430);
   line-height: 20px;
 }
-.jui-feedback-modal-btn-confirm .jui-feedback-modal-btn-text {
+.jui-feedback-modal-btn-text-confirm {
   color: #FFFFFF;
 }
 </style>
