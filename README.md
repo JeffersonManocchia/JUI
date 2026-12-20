@@ -191,18 +191,18 @@ P2 为命令式 API 组件：模块级 reactive store + 全局挂载一次 `<j-f
 
 | 平台 | 状态 |
 |---|---|
-| App · Android | 代码已适配，真机待验证 |
+| App · Android | ✅ 真机通过（OnePlus PJX110 / Android 17，12/12 用例；B-01~B-03 已修） |
 | App · iOS | 代码已适配，真机待验证 |
 | App · HarmonyOS | 代码已适配（动画元素不拍平），真机待验证 |
-| Web（蒸汽模式） | 需 HBuilderX 5.41+ 验证；当前开发环境为 5.39 |
-| 微信小程序 | 条件编译已预留（`getBoundingClientRectAsync`），待验证 |
+| Web（蒸汽模式） | 需 HBuilderX 5.41+ 验证；当前 5.39 仅跑 VDOM 模式，非 Vapor 目标态 |
+| 微信小程序 | 条件编译已预留（`getBoundingClientRectAsync`）；宫格 `#item` 插槽单列问题已定位（L-03），工程侧 flex 兜底可行 |
 
-当前版本尚未完成真机五端回归与 DOM 实测。源码按官方文档逐项核对编写，示例工程可直接用于验证。
+Android 端已完成真机回归，其余四端尚未全部通过。DOM 预算与帧率实测未完成。逐端验证进度见 [真机验证清单](docs/JUI-DEVICE-TEST-CHECKLIST.md)。
 
 ## 路线图
 
 - **v0.1（当前）**：P0 十组件 + P1 九组件 + P2 命令式三 API 实现、设计 Token、动效语言 v2、示例工程与文档
-- **v0.2（进行中）**：JUI-TEST 示例工程 H5 验证、真机五端冒烟、DOM 与帧率实测、编译问题修复
+- **v0.2（进行中）**：JUI-TEST H5 验证已完成、Android 真机冒烟通过、H5/小程序全量自动化复跑；剩余 iOS/HarmonyOS 真机与 Web Vapor（待 HBuilderX 5.41+）
 - **v0.3**：npm 发布、组件文档站、从 uni-ui / uv-ui 的迁移说明
 - **后续**：原生能力以 companion 插件形式按需扩展，不进入核心包
 

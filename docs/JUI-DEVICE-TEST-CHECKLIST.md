@@ -225,6 +225,18 @@
 | B-02 | App-Android | j-feedback-host | modal 确认/取消按钮点击无响应 | `jui.showModal` 后点击任一按钮 | 高 | 已修 | 本分支 | 真机点击确认后后端写操作成功 |
 | B-03 | App-Android | j-feedback-host | toast 图标 success/error/warning 颜色依赖后代选择器 | 触发三种类型 toast | 低 | 已修 | 本分支 | 真机 toast 文案与图标正常 |
 
+### 组件边界与改进项（L 系列，非阻塞）
+
+> 以下为试用工程「乡村互联」落地中暴露的组件能力边界，不作为发布阻塞项，作为后续版本改进输入。
+
+| 编号 | 组件 | 现象 | 改进建议 | 工程侧应对 |
+|---|---|---|---|---|
+| L-01 | j-notice-bar | 长文案（>20 字）单行截断，不换行不跑马；大字模式下可读性差 | 支持跑马灯或允许多行 | 试用工程暂用短文案规避 |
+| L-02 | j-avatar | 无背景色 / tone prop，头像均为灰底 | 增加 bgColor / tone prop | 外层 style 覆盖 |
+| L-03 | j-grid | mp-weixin 端 `#item` 作用域插槽 + `v-for` 导致宫格退化为单列（`flex-direction:row` 未生效）；H5 正常 | 组件内部保证 slot 场景行布局；或提供 emoji/文本图标 prop 走默认插槽 | 首页宫格改业务侧 flex，复验 3 列 × 2 行通过 |
+| L-04 | j-read-more | App 端折叠态按 `max-height` 硬裁，末行被截断且无省略号 | 改为按行高裁剪 + 省略号遮罩，或提供 `ellipsis` prop | 不影响功能，保留 |
+| L-05 | 多组件 | App-uvue 编译对 `gap`/`row-gap`/`column-gap` 仅告警，部分 flex 间距可能不生效 | 统一改用 margin 方案消除告警 | 真机截图主要间距可接受，保留 |
+
 ---
 
 ## 6. 测试环境记录
@@ -234,8 +246,26 @@
 | Android | OnePlus PJX110（1264×2780 / 560dpi） | Android 17（PJX110_17.0.1.200） | 5.39.2026120809 | 2026-12-18 | ☑ 通过（乡村互联试用工程，B-01~B-03 已修） |
 | iOS |  |  |  |  | ☐ 通过 ☐ 未通过 |
 | HarmonyOS |  |  |  |  | ☐ 通过 ☐ 未通过 |
-| H5 |  |  |  |  | ☐ 通过 ☐ 未通过 |
-| 微信小程序 |  |  |  |  | ☐ 通过 ☐ 未通过 |
+| H5 | headless Chrome + CDP（5.39 走 VDOM 模式） | Windows 11 | 5.39.2026120809 | 2026-12-20 复跑 | ☑ 通过（JUI-TEST 11/11、乡村互联 16/16，均 0 运行时错误） |
+| 微信小程序 | 微信开发者工具 + miniprogram-automator（端口 9420/9421） | Windows 11 | 5.39.2026120809 | 2026-12-20 复跑 | ☑ 通过（JUI-TEST 5/5、乡村互联 8/8、首页宫格 7/7） |
+
+---
+
+## 6.1 修复后全量自动化复跑（2026-12-20）
+
+> 目的：确认 H5 `useSlots` 修复（B-010）与 App CSS/浮层修复（B-01~B-03）未对 H5、小程序引入回归。使用最新编译产物，全程动态获取 CDP / automator 端点。
+
+**H5**
+- JUI-TEST：编译 0 ERROR；`tools/h5-full-check.mjs` 全量 **11/11 通过**——P0 首页 334 节点、P1 九组件命中 9/9、P2 showToast/hideToast/showModal/确认回调全通过，三页 console.error 0 / exception 0。
+- 乡村互联：`tools/run-tests.mjs` 全量 **16/16 通过**——黑盒功能、UI 表现、字号三档（17/15/21px）、持久化、无横向溢出、无 JS 异常全部通过。
+- 编译：两工程 `launch web --compile` 均 0 ERROR。
+
+**微信小程序**
+- 编译：两工程 `launch mp-weixin --compile` 均成功，0 ERROR。
+- JUI-TEST：`verify-juitest.mjs` **5/5 通过**——P0/P1/P2 三页渲染、命令式宿主挂载（31 data keys）、console.error 0。
+- 乡村互联：`verify-app.mjs` 8 项中 7 项一次通过；MP-01 首页渲染因 automator `getPageMetaByWebviewId` 时序偶发失败，延长等待后复核通过（346 字符），**实际 8/8**；`verify-home-grid.mjs` 首页宫格 **7/7 通过**（3 列 × 2 行，列左坐标 35/142/248px）。
+
+**结论**：H5 与微信小程序在全部修复后无回归，通过。剩余 iOS / HarmonyOS 真机未覆盖，Web Vapor 待 HBuilderX 5.41+。
 
 ---
 
