@@ -212,4 +212,4 @@ P2 为命令式 API 组件：模块级 reactive store + 全局挂载一次 `<j-f
 
 ## 许可
 
-MIT
+MIT © 2026 joe。详见 [LICENSE](./LICENSE)。
