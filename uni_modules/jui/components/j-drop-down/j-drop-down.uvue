@@ -137,6 +137,8 @@ onUnmounted(() => {
 <style>
 .jui-drop-down {
   position: relative;
+  /* 面板 absolute 向下展开，须溢出 trigger 高度；uni-app x 的 view 默认 overflow:hidden 会裁剪 */
+  overflow: visible;
 }
 .jui-dd-trigger {
   flex-direction: row;
