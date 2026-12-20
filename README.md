@@ -7,6 +7,7 @@
 > 面向 **uni-app x 蒸汽模式（Vapor）** 的轻量业务组件库。补齐 uni-ui x 的组件空缺，沿用年轻、克制的视觉语言，把性能约束写进每一个组件。
 
 **当前状态**：P0 十组件 + P1 九组件 + P2 命令式三 API 已实现 · Vapor-only · MIT · v0.1.0
+**验证状态**：Android 真机 / 微信小程序 / H5（VDOM）已通过 · iOS / HarmonyOS / Web Vapor 尚未验证（详见[平台支持](#平台支持)）
 
 ---
 
@@ -189,15 +190,18 @@ P2 为命令式 API 组件：模块级 reactive store + 全局挂载一次 `<j-f
 
 ## 平台支持
 
-| 平台 | 状态 |
-|---|---|
-| App · Android | ✅ 真机通过（OnePlus PJX110 / Android 17，12/12 用例；B-01~B-03 已修） |
-| App · iOS | 代码已适配，真机待验证 |
-| App · HarmonyOS | 代码已适配（动画元素不拍平），真机待验证 |
-| Web（蒸汽模式） | 需 HBuilderX 5.41+ 验证；当前 5.39 仅跑 VDOM 模式，非 Vapor 目标态 |
-| 微信小程序 | 条件编译已预留（`getBoundingClientRectAsync`）；宫格 `#item` 插槽单列问题已定位（L-03），工程侧 flex 兜底可行 |
+> 图例：✅ 已验证通过 ｜ ⏳ 尚未验证 ｜ ⚠️ 部分验证 / 有环境依赖
 
-Android 端已完成真机回归，其余四端尚未全部通过。DOM 预算与帧率实测未完成。逐端验证进度见 [真机验证清单](docs/JUI-DEVICE-TEST-CHECKLIST.md)。
+| 平台 | 验证状态 | 说明 |
+|---|---|---|
+| App · Android | ✅ 已验证 | 真机通过（OnePlus PJX110 / Android 17，12/12 用例；B-01~B-03 已修） |
+| 微信小程序 | ✅ 已验证 | 真实运行时通过（JUI-TEST 5/5、乡村互联 8/8）；宫格 `#item` 插槽单列问题已定位（L-03），工程侧 flex 兜底可行 |
+| H5（VDOM 模式） | ✅ 已验证 | headless Chrome + CDP 全量通过（JUI-TEST 11/11、乡村互联 16/16） |
+| H5（Vapor 模式） | ⏳ 尚未验证 | 需 HBuilderX 5.41+；当前 5.39 仅跑 VDOM 模式，非 Vapor 目标态 |
+| App · iOS | ⏳ 尚未验证 | 代码已适配，待真机验证 |
+| App · HarmonyOS | ⏳ 尚未验证 | 代码已适配（动画元素不拍平），待真机验证 |
+
+**尚未验证**：iOS、HarmonyOS 真机；Web Vapor 模式（环境依赖 HBuilderX 5.41+）。**尚未实测**：DOM 预算与帧率量化。逐端验证进度与问题记录见 [真机验证清单](docs/JUI-DEVICE-TEST-CHECKLIST.md)。
 
 ## 路线图
 
