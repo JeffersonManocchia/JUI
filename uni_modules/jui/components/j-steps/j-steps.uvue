@@ -180,7 +180,9 @@ function onItemClick(item: StepItem, index: number): void {
 .jui-steps-line-h {
   position: absolute;
   left: calc(50% + 14px);
-  right: calc(-50% + 14px);
+  /* 不用 right 负百分比：部分渲染端（H5 VDOM）未正确解析 calc(-50% + 14px)，
+     导致连线只画到当前 item 中部、与下一步骤圆点断开。width 等值表达更稳。 */
+  width: calc(100% - 28px);
   top: 9px;
   height: 2px;
 }
