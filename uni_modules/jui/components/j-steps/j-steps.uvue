@@ -105,6 +105,8 @@ function onItemClick(item: StepItem, index: number): void {
 .jui-steps-root {
   flex-direction: row;
   width: 100%;
+  /* 横向连线跨越 item 边界，整条祖先链需允许溢出 */
+  overflow: visible;
 }
 .jui-steps-vertical {
   flex-direction: column;
@@ -113,6 +115,8 @@ function onItemClick(item: StepItem, index: number): void {
   flex: 1;
   flex-direction: row;
   align-items: flex-start;
+  /* 连线需溢出到下一 item，view 默认 overflow:hidden 会裁剪 */
+  overflow: visible;
 }
 .jui-steps-item-h {
   flex-direction: column;
@@ -124,6 +128,8 @@ function onItemClick(item: StepItem, index: number): void {
   align-items: center;
   justify-content: center;
   width: 100%;
+  /* 连线需溢出到相邻步骤，uni-app x 的 view 默认 overflow:hidden 会裁剪线体 */
+  overflow: visible;
 }
 .jui-steps-dot-wrap-v {
   width: 24px;
