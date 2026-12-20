@@ -59,6 +59,8 @@ const hasHeader = computed<boolean>(() => {
   border-radius: var(--jui-radius-lg, 12px);
   padding: var(--jui-space-4, 16px);
   flex-direction: column;
+  /* 允许内部浮层组件（如 j-drop-down 面板）溢出；圆角由本层背景绘制，子元素无需裁剪 */
+  overflow: visible;
 }
 .jui-card-bordered {
   border-width: 1px;
@@ -90,6 +92,8 @@ const hasHeader = computed<boolean>(() => {
 }
 .jui-card-body {
   flex-direction: column;
+  /* 允许内部浮层溢出，避免 uni-app x view 默认 overflow:hidden 裁剪 */
+  overflow: visible;
 }
 .jui-card-footer {
   flex-direction: row;
