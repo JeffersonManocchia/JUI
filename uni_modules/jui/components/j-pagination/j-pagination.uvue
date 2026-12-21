@@ -1,27 +1,30 @@
 <template>
   <view class="jui-pagination" :class="juiPagination">
-    <view
-      class="jui-pagination-btn"
-      :class="[currentPage <= 1 ? 'jui-pagination-disabled' : '', juiPaginationBtn]"
-      @click="onPrev"
-    >
-      <text class="jui-pagination-arrow" :class="juiPaginationText">‹</text>
-    </view>
-    <view
-      v-for="p in pages"
-      :key="p"
-      class="jui-pagination-page"
-      :class="[p === currentPage ? 'jui-pagination-active' : '', juiPaginationBtn]"
-      @click="onSelect(p)"
-    >
-      <text class="jui-pagination-num" :class="[juiPaginationText, p === currentPage ? 'jui-pagination-num-active' : '']">{{ p }}</text>
-    </view>
-    <view
-      class="jui-pagination-btn"
-      :class="[currentPage >= totalPages ? 'jui-pagination-disabled' : '', juiPaginationBtn]"
-      @click="onNext"
-    >
-      <text class="jui-pagination-arrow" :class="juiPaginationText">›</text>
+    <!-- 内层横向容器：小程序蒸汽模式组件根被强制 column，横排布局下沉到内层 view -->
+    <view class="jui-pagination-inner">
+      <view
+        class="jui-pagination-btn"
+        :class="[currentPage <= 1 ? 'jui-pagination-disabled' : '', juiPaginationBtn]"
+        @click="onPrev"
+      >
+        <text class="jui-pagination-arrow" :class="juiPaginationText">‹</text>
+      </view>
+      <view
+        v-for="p in pages"
+        :key="p"
+        class="jui-pagination-page"
+        :class="[p === currentPage ? 'jui-pagination-active' : '', juiPaginationBtn]"
+        @click="onSelect(p)"
+      >
+        <text class="jui-pagination-num" :class="[juiPaginationText, p === currentPage ? 'jui-pagination-num-active' : '']">{{ p }}</text>
+      </view>
+      <view
+        class="jui-pagination-btn"
+        :class="[currentPage >= totalPages ? 'jui-pagination-disabled' : '', juiPaginationBtn]"
+        @click="onNext"
+      >
+        <text class="jui-pagination-arrow" :class="juiPaginationText">›</text>
+      </view>
     </view>
   </view>
 </template>
@@ -111,6 +114,11 @@ function onSelect(p: number): void {
 
 <style>
 .jui-pagination {
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.jui-pagination-inner {
   flex-direction: row;
   align-items: center;
   justify-content: center;

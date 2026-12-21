@@ -1,23 +1,26 @@
 <template>
   <view class="jui-grid" :class="juiGrid">
-    <view
-      v-for="(item, index) in items"
-      :key="index"
-      class="jui-grid-item"
-      :class="[border ? 'jui-grid-bordered' : '', juiGridItem]"
-      :style="itemStyle"
-      @click="onItemClick(item, index)"
-    >
-      <slot name="item" :item="item" :index="index">
-        <image
-          v-if="item.icon != null && item.icon.length > 0"
-          class="jui-grid-icon"
-          :class="juiGridIcon"
-          :src="item.icon"
-          mode="aspectFit"
-        />
-        <text class="jui-grid-label" :class="juiGridLabel">{{ item.text }}</text>
-      </slot>
+    <!-- 内层横向容器：小程序蒸汽模式组件根被强制 column，横排布局下沉到内层 view -->
+    <view class="jui-grid-inner">
+      <view
+        v-for="(item, index) in items"
+        :key="index"
+        class="jui-grid-item"
+        :class="[border ? 'jui-grid-bordered' : '', juiGridItem]"
+        :style="itemStyle"
+        @click="onItemClick(item, index)"
+      >
+        <slot name="item" :item="item" :index="index">
+          <image
+            v-if="item.icon != null && item.icon.length > 0"
+            class="jui-grid-icon"
+            :class="juiGridIcon"
+            :src="item.icon"
+            mode="aspectFit"
+          />
+          <text class="jui-grid-label" :class="juiGridLabel">{{ item.text }}</text>
+        </slot>
+      </view>
     </view>
   </view>
 </template>
@@ -70,6 +73,9 @@ function onItemClick(item: GridItem, index: number): void {
 
 <style>
 .jui-grid {
+  width: 100%;
+}
+.jui-grid-inner {
   flex-direction: row;
   flex-wrap: wrap;
   width: 100%;

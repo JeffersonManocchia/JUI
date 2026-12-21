@@ -34,6 +34,7 @@ const emit = defineEmits<{
 const displayText = ref<string>('0')
 
 let rafId: number = 0
+let fallbackTimer: ReturnType<typeof setTimeout> | null = null
 let running = false
 let startTime = 0
 let from = 0
@@ -71,14 +72,23 @@ function frame(now: number): void {
   if (t >= 1) {
     running = false
     rafId = 0
+    clearFallback()
     emit('finish', to)
     return
   }
   rafId = requestAnimationFrame(frame)
 }
 
+function clearFallback(): void {
+  if (fallbackTimer != null) {
+    clearTimeout(fallbackTimer)
+    fallbackTimer = null
+  }
+}
+
 function cancel(): void {
   running = false
+  clearFallback()
   if (rafId !== 0) {
     cancelAnimationFrame(rafId)
     rafId = 0
@@ -97,6 +107,15 @@ function start(): void {
   }
   running = true
   startTime = 0
+  // 小程序蒸汽模式下 requestAnimationFrame 可能不触发，用定时器兜底保证到达终值
+  fallbackTimer = setTimeout(() => {
+    if (running) {
+      apply(to)
+      running = false
+      emit('finish', to)
+    }
+    fallbackTimer = null
+  }, props.duration + 50)
   rafId = requestAnimationFrame((now: number) => {
     startTime = now
     frame(now)
