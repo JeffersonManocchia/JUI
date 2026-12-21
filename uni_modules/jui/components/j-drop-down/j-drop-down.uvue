@@ -169,10 +169,11 @@ onUnmounted(() => {
   transform: rotate(180deg);
 }
 .jui-dd-panel {
-  position: absolute;
-  top: 44px;
-  left: 0;
-  right: 0;
+  /* 内联参与页面流：absolute 浮层不撑开 scroll-view 的 scrollHeight，
+     在页面底部展开时会溢出视口且无法滚动到（Android 真机）/ 被 scroll-view 裁剪（微信小程序）。
+     改为 relative + margin-top 后，面板撑开父容器，滚动容器自然包含面板全部高度。 */
+  position: relative;
+  margin-top: 8px;
   z-index: 100;
   background-color: var(--jui-color-surface, #FFFFFF);
   border-radius: var(--jui-radius-md, 8px);
