@@ -39,6 +39,7 @@ let running = false
 let startTime = 0
 let from = 0
 let to = 0
+let currentValue = 0
 
 function format(n: number): string {
   const fixed = n.toFixed(props.decimals)
@@ -53,6 +54,7 @@ function format(n: number): string {
 }
 
 function apply(n: number): void {
+  currentValue = n
   displayText.value = format(n)
   emit('change', n)
 }
@@ -95,9 +97,11 @@ function cancel(): void {
   }
 }
 
-function start(): void {
+function start(fromArg?: number): void {
   cancel()
-  from = props.startVal
+  // 数值更新时从"当前显示值"过渡到新值，避免先跳回 startVal(0) 再重播动画。
+  // 首次挂载无 fromArg 时才从 startVal 起。
+  from = fromArg != null ? fromArg : props.startVal
   to = props.value
   apply(from)
   if (props.duration <= 0 || from === to) {
@@ -137,7 +141,8 @@ onMounted(() => {
 
 watch(() => props.value, (next: number) => {
   if (props.autoPlay) {
-    start()
+    // 从当前显示值过渡到新值，不跳回 0（修复"先显示 0 再出新数字"）
+    start(currentValue)
   } else {
     apply(next)
   }

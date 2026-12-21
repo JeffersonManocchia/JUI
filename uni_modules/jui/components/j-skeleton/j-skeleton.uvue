@@ -1,13 +1,17 @@
 <template>
   <view v-if="loading" class="jui-skeleton-block" :class="juiSkeletonBlock">
-    <view v-if="avatar" class="jui-skeleton-avatar jui-skeleton-shape" :class="juiSkeletonAvatar" />
-    <view class="jui-skeleton-lines">
-      <view
-        v-for="i in rows"
-        :key="i"
-        class="jui-skeleton-line jui-skeleton-shape"
-        :class="[juiSkeletonLine, i === rows ? 'jui-skeleton-line-short' : '']"
-      />
+    <!-- 内层 row 容器：组件根被 :host 强制 column，avatar+lines 横排需下沉 -->
+    <view class="jui-skeleton-inner" style="flex-direction:row;align-items:flex-start;width:100%;">
+      <view v-if="avatar" class="jui-skeleton-avatar jui-skeleton-shape" :class="juiSkeletonAvatar" style="width:38px;height:38px;border-radius:999px;margin-right:12px;background-color:#EEF1F5;flex-shrink:0;" />
+      <view class="jui-skeleton-lines" :style="linesStyle">
+        <view
+          v-for="i in rows"
+          :key="i"
+          class="jui-skeleton-line jui-skeleton-shape"
+          :class="[juiSkeletonLine, i === rows ? 'jui-skeleton-line-short' : '']"
+          :style="'height:12px;border-radius:6px;margin-bottom:8px;background-color:#EEF1F5;' + (i === rows ? 'width:60%;' : 'width:100%;')"
+        />
+      </view>
     </view>
     <view v-if="animate" ref="sheenRef" class="jui-skeleton-sheen" />
   </view>
@@ -45,6 +49,8 @@ const props = withDefaults(defineProps<{
 
 const config = useJuiConfig()
 const sheenRef = ref<UniElement | null>(null)
+// flex:1 在蒸汽小程序组件内失效，lines 用内联宽度撑开
+const linesStyle = computed<string>(() => props.avatar ? 'width:calc(100% - 50px);' : 'width:100%;')
 let sheenAnim: UniAnimation | null = null
 
 function startSheen(): void {
@@ -76,10 +82,13 @@ watch(() => props.animate, (v: boolean) => {
 <style>
 .jui-skeleton-block {
   position: relative;
-  flex-direction: row;
-  align-items: flex-start;
   overflow: hidden;
   padding: var(--jui-space-2, 8px);
+}
+.jui-skeleton-inner {
+  flex-direction: row;
+  align-items: flex-start;
+  width: 100%;
 }
 .jui-skeleton-avatar {
   width: 38px;
@@ -89,7 +98,6 @@ watch(() => props.animate, (v: boolean) => {
   flex-shrink: 0;
 }
 .jui-skeleton-lines {
-  flex: 1;
   flex-direction: column;
 }
 .jui-skeleton-line {

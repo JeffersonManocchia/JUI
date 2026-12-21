@@ -1,6 +1,6 @@
 <template>
-  <view class="jui-swipe-root" :class="juiSwipeRoot">
-    <view class="jui-swipe-actions" :class="juiSwipeActions">
+  <view class="jui-swipe-root" :class="juiSwipeRoot" style="position:relative;overflow:hidden;">
+    <view class="jui-swipe-actions" :class="juiSwipeActions" style="position:absolute;right:0;top:0;bottom:0;width:80px;flex-direction:row;">
       <slot name="actions">
         <view
           v-for="(action, index) in actions"
@@ -17,6 +17,7 @@
       ref="contentRef"
       class="jui-swipe-content"
       :class="juiSwipeContent"
+      :style="contentStyle"
       @touchstart="onTouchStart"
       @touchmove="onTouchMove"
       @touchend="onTouchEnd"
@@ -29,7 +30,6 @@
 </template>
 
 <script setup lang="uts">
-import { animateTranslateX, DURATION_REVEAL, DURATION_BASE } from '../../motion'
 import { useJuiConfig } from '../../composables/use-jui-config'
 
 type SwipeAction = {
@@ -73,6 +73,12 @@ const emit = defineEmits<{
 const config = useJuiConfig()
 const contentRef = ref<UniElement | null>(null)
 const revealed = ref<boolean>(false)
+// 内联 transform 驱动滑动：蒸汽小程序下运行时 setProperty 不落位，
+// 用响应式内联 style 绑定可保证三端一致。
+const translateXRef = ref<number>(0)
+const contentStyle = computed<string>(() =>
+  'position:relative;z-index:2;background-color:#FFFFFF;transform:translateX(' + translateXRef.value + 'px);transition:transform 200ms cubic-bezier(0.22,1,0.36,1);'
+)
 let revealTimer: ReturnType<typeof setTimeout> | null = null
 
 const ACTION_WIDTH = 80
@@ -87,9 +93,7 @@ let horizontal = false
 
 function applyTransform(x: number): void {
   translateX = x
-  if (contentRef.value != null) {
-    contentRef.value!.style.setProperty('transform', 'translateX(' + x + 'px)')
-  }
+  translateXRef.value = x
 }
 
 function actionTypeClass(action: SwipeAction): string {
@@ -99,7 +103,6 @@ function actionTypeClass(action: SwipeAction): string {
 }
 
 function open(): void {
-  animateTranslateX(contentRef.value!, translateX, -ACTION_WIDTH, DURATION_REVEAL, config.motion)
   applyTransform(-ACTION_WIDTH)
   // 辅助元素错峰：主体启动 40ms 后操作图标淡入（v2 语言）
   if (config.motion !== 'none') {
@@ -111,7 +114,6 @@ function open(): void {
 }
 
 function close(): void {
-  animateTranslateX(contentRef.value!, translateX, 0, DURATION_BASE, config.motion)
   applyTransform(0)
   if (revealTimer != null) {
     clearTimeout(revealTimer)

@@ -13,6 +13,7 @@
       <view
         class="jui-feedback-toast"
         :class="[juiFeedbackToast, 'jui-feedback-toast-' + state.toast.type]"
+        :style="toastStyle"
       >
         <text
           v-if="state.toast.type !== 'default' && state.toast.type !== 'loading'"
@@ -33,6 +34,7 @@
       v-if="state.active === 'notify'"
       class="jui-feedback-notify"
       :class="[juiFeedbackNotify, 'jui-feedback-notify-' + state.notify.type]"
+      :style="notifyStyle"
         @click.stop="onNotifyClick"
       >
       <text class="jui-feedback-notify-msg" :class="juiFeedbackNotifyMsg">{{ state.notify.message }}</text>
@@ -45,22 +47,24 @@
     </view>
 
     <!-- ============ MODAL ============ -->
-    <view v-if="state.active === 'modal'" class="jui-feedback-modal-mask" @click="onMaskClick">
-      <view class="jui-feedback-modal" :class="juiFeedbackModal" @click.stop>
+    <view v-if="state.active === 'modal'" class="jui-feedback-modal-mask" :style="modalMaskStyle" @click="onMaskClick">
+      <view class="jui-feedback-modal" :class="juiFeedbackModal" :style="modalCardStyle" @click.stop>
         <text v-if="state.modal.title" class="jui-feedback-modal-title" :class="juiFeedbackModalTitle">{{ state.modal.title }}</text>
         <text v-if="state.modal.content" class="jui-feedback-modal-content" :class="juiFeedbackModalContent">{{ state.modal.content }}</text>
-        <view class="jui-feedback-modal-actions" :class="juiFeedbackModalActions">
+        <view class="jui-feedback-modal-actions" :class="juiFeedbackModalActions" style="flex-direction:row;margin-top:22px;">
           <view
             v-if="state.modal.showCancel"
             class="jui-feedback-modal-btn jui-feedback-modal-btn-cancel"
             :class="juiFeedbackModalBtnCancel"
+            style="width:calc(50% - 4px);height:44px;border-radius:8px;background-color:#F1F3F6;margin-right:8px;align-items:center;justify-content:center;"
             @click="onCancel"
-          ><text class="jui-feedback-modal-btn-text">{{ cancelText }}</text></view>
+          ><text class="jui-feedback-modal-btn-text" style="font-size:14px;color:#1F2430;">{{ cancelText }}</text></view>
           <view
             class="jui-feedback-modal-btn jui-feedback-modal-btn-confirm"
             :class="juiFeedbackModalBtnConfirm"
+            style="width:calc(50% - 4px);height:44px;border-radius:8px;background-color:#2F62E5;align-items:center;justify-content:center;"
             @click="onConfirm"
-          ><text class="jui-feedback-modal-btn-text jui-feedback-modal-btn-text-confirm">{{ confirmText }}</text></view>
+          ><text class="jui-feedback-modal-btn-text jui-feedback-modal-btn-text-confirm" style="font-size:14px;color:#FFFFFF;">{{ confirmText }}</text></view>
         </view>
       </view>
     </view>
@@ -120,6 +124,20 @@ const toastIconToneClass = computed(() => {
 
 const confirmText = computed(() => state.modal.confirmText || 'OK')
 const cancelText = computed(() => state.modal.cancelText || 'Cancel')
+
+// 蒸汽小程序组件内浮层样式不可靠，关键布局全部走内联：
+// modal 遮罩居中 + 卡片背景/尺寸
+const modalMaskStyle = 'position:absolute;left:0;top:0;right:0;bottom:0;background-color:rgba(0,0,0,0.45);align-items:center;justify-content:center;'
+const modalCardStyle = 'width:300px;max-width:80%;padding:24px 20px 12px 20px;border-radius:12px;background-color:#FFFFFF;flex-direction:column;align-self:center;'
+// toast 深色胶囊
+const toastStyle = 'max-width:280px;padding:12px 18px;border-radius:12px;background-color:rgba(32,36,44,0.92);flex-direction:row;align-items:center;'
+// notify 顶部通栏（info 默认蓝）
+const notifyBaseStyle = 'position:absolute;left:0;top:0;right:0;min-height:44px;padding:12px 16px;flex-direction:row;align-items:center;'
+const notifyStyle = computed<string>(() => {
+  const t = state.notify.type
+  const bg = t === 'success' ? '#16A34A' : t === 'warning' ? '#D97706' : t === 'error' ? '#DC2626' : '#2F62E5'
+  return notifyBaseStyle + 'background-color:' + bg + ';'
+})
 
 function onNotifyClick() { feedbackActions.notifyClick() }
 function onNotifyClose() { feedbackActions.hideNotify() }

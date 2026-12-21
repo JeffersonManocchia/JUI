@@ -1,10 +1,12 @@
 <template>
   <view class="jui-steps-root" :class="direction === 'vertical' ? 'jui-steps-vertical' : 'jui-steps-horizontal'">
+   <view class="jui-steps-inner" :class="direction === 'vertical' ? 'jui-steps-inner-v' : 'jui-steps-inner-h'">
     <view
       v-for="(item, index) in items"
       :key="index"
       class="jui-steps-item"
       :class="[juiStepsItem, direction === 'vertical' ? 'jui-steps-item-v' : 'jui-steps-item-h']"
+      :style="itemStyle"
       @click="onItemClick(item, index)"
     >
       <view class="jui-steps-dot-wrap" :class="direction === 'vertical' ? 'jui-steps-dot-wrap-v' : ''">
@@ -27,6 +29,7 @@
         <text v-if="item.description" class="jui-steps-desc" :class="juiStepsDescription">{{ item.description }}</text>
       </view>
     </view>
+   </view>
   </view>
 </template>
 
@@ -69,6 +72,13 @@ const emit = defineEmits<{
   (e: 'itemClick', payload: { index: number, item: StepItem }): void
 }>()
 
+// 蒸汽小程序组件内 flex:1 不生效（步骤会挤在左侧、文字重叠），
+// 改用内联百分比均分，与 j-grid 的成功方案一致。
+const itemStyle = computed<string>(() => {
+  const n = props.items.length > 0 ? props.items.length : 1
+  return 'width:' + (100 / n) + '%;'
+})
+
 function statusOf(item: StepItem, index: number): StepStatus {
   if (item.status != null) return item.status as StepStatus
   if (index < props.current) return 'finish'
@@ -103,7 +113,6 @@ function onItemClick(item: StepItem, index: number): void {
 
 <style>
 .jui-steps-root {
-  flex-direction: row;
   width: 100%;
   /* 横向连线跨越 item 边界，整条祖先链需允许溢出 */
   overflow: visible;
@@ -111,8 +120,18 @@ function onItemClick(item: StepItem, index: number): void {
 .jui-steps-vertical {
   flex-direction: column;
 }
+/* 内层容器承载横排：组件根被 :host 强制 column，无法覆盖 */
+.jui-steps-inner {
+  width: 100%;
+  overflow: visible;
+}
+.jui-steps-inner-h {
+  flex-direction: row;
+}
+.jui-steps-inner-v {
+  flex-direction: column;
+}
 .jui-steps-item {
-  flex: 1;
   flex-direction: row;
   align-items: flex-start;
   /* 连线需溢出到下一 item，view 默认 overflow:hidden 会裁剪 */

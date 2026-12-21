@@ -20,9 +20,6 @@
 </template>
 
 <script setup lang="uts">
-import { useJuiConfig } from '../../composables/use-jui-config'
-import { animateScaleX, DURATION_BASE } from '../../motion'
-
 defineOptions({
   styleIsolation: 'isolated',
   externalClasses: [
@@ -58,15 +55,24 @@ const emit = defineEmits<{
   (e: 'finish'): void
 }>()
 
-const config = useJuiConfig()
 const barRef = ref<UniElement | null>(null)
 
 const clamped = ref<number>(0)
 const displayText = ref<string>('0%')
 let finishedEmitted = false
 
-const trackStyle = computed<string>(() => 'height:' + props.strokeWidth + 'px;')
-const barStyle = computed<string>(() => 'transform:scaleX(' + (clamped.value / 100) + ');')
+// 蒸汽小程序组件内 flex:1 与百分比高度不可靠，尺寸全部走内联固定值：
+// 颜色、高度、宽度都内联，即使 wxss 类样式被 :host 隔离也能显示。
+// showText 时给文字留出空间，否则占满整行（与 j-grid 百分比宽度方案一致）。
+const trackStyle = computed<string>(() => {
+  const w = props.showText ? 'calc(100% - 56px)' : '100%'
+  return 'width:' + w + ';height:' + props.strokeWidth + 'px;background-color:#E8ECF3;border-radius:9999px;overflow:hidden;flex-shrink:0;'
+})
+const barStyle = computed<string>(() => {
+  // 用内联 width 百分比代替 transform:scaleX：蒸汽小程序的 el.animate() 与
+  // transform 落位在部分端不可靠，内联 width 是纯布局，三端一致。
+  return 'width:' + clamped.value + '%;height:' + props.strokeWidth + 'px;background-color:#2F62E5;border-radius:9999px;'
+})
 
 function clamp(v: number): number {
   if (v < 0) return 0
@@ -77,9 +83,8 @@ function clamp(v: number): number {
 function run(from: number, to: number): void {
   clamped.value = to
   displayText.value = to + '%'
-  if (props.active && barRef.value != null) {
-    animateScaleX(barRef.value, from / 100, to / 100, DURATION_BASE, config.motion)
-  }
+  // 动画统一走 CSS width transition（见 .jui-progress-bar），不再依赖
+  // el.animate()/transform：后者在蒸汽小程序端不落位，导致进度条不可见。
   emit('change', to)
   if (to >= 100 && !finishedEmitted) {
     finishedEmitted = true
@@ -94,7 +99,7 @@ onMounted(() => {
   if (props.active) {
     clamped.value = 0
     displayText.value = '0%'
-    // 下一帧推进，保证起始 transform 已生效
+    // 下一帧推进，保证起始 width 已渲染，transition 才会触发
     setTimeout(() => { run(0, target) }, 20)
   } else {
     clamped.value = target
@@ -123,17 +128,17 @@ onUnmounted(() => {
   width: 100%;
 }
 .jui-progress-track {
-  flex: 1;
   background-color: var(--jui-progress-track, #E8ECF3);
   border-radius: 9999px;
   overflow: hidden;
 }
 .jui-progress-bar {
-  width: 100%;
   height: 100%;
   background-color: var(--jui-progress-bar, #2F62E5);
   border-radius: 9999px;
-  transform-origin: left center;
+  transition-property: width;
+  transition-duration: var(--jui-duration-base, 200ms);
+  transition-timing-function: var(--jui-ease-standard, cubic-bezier(0.4, 0, 0.2, 1));
 }
 .jui-progress-text {
   margin-left: 8px;

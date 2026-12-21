@@ -1,20 +1,24 @@
 <template>
   <view class="jui-avatar" :class="juiAvatar" :style="rootStyle">
-    <slot />
-    <image
-      v-if="$slots.default == null && showImage"
-      class="jui-avatar-image"
-      :class="juiAvatarImage"
-      :src="src"
-      :mode="imageMode"
-      @error="onImageError"
-    />
-    <text
-      v-else-if="$slots.default == null && showText"
-      class="jui-avatar-text"
-      :class="juiAvatarText"
-      :style="textStyle"
-    >{{ text }}</text>
+    <!-- 内层容器承载背景与尺寸：蒸汽小程序组件根被 :host 强制 column，
+         空 view 在根节点上会尺寸塌陷，内层显式 100% 可稳定显示占位 -->
+    <view class="jui-avatar-inner" :style="innerStyle">
+      <slot />
+      <image
+        v-if="$slots.default == null && showImage"
+        class="jui-avatar-image"
+        :class="juiAvatarImage"
+        :src="src"
+        :mode="imageMode"
+        @error="onImageError"
+      />
+      <text
+        v-else-if="$slots.default == null && showText"
+        class="jui-avatar-text"
+        :class="juiAvatarText"
+        :style="textStyle"
+      >{{ text }}</text>
+    </view>
   </view>
 </template>
 
@@ -64,6 +68,11 @@ const rootStyle = computed<string>(() => {
   return 'width:' + props.size + 'px;height:' + props.size + 'px;border-radius:' + radius + ';'
 })
 
+const innerStyle = computed<string>(() => {
+  const radius = props.shape === 'square' ? '4px' : '9999px'
+  return 'width:100%;height:100%;border-radius:' + radius + ';'
+})
+
 const textStyle = computed<string>(() => {
   const fontSize = Math.round(props.size * 0.4)
   return 'font-size:' + fontSize + 'px;'
@@ -79,11 +88,16 @@ function onImageError(): void {
 
 <style>
 .jui-avatar {
-  background-color: var(--jui-avatar-bg, #E8ECF3);
   overflow: hidden;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+.jui-avatar-inner {
+  background-color: var(--jui-avatar-bg, #E8ECF3);
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
 }
 .jui-avatar-image {
   width: 100%;

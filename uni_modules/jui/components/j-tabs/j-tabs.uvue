@@ -1,12 +1,13 @@
 <template>
   <scroll-view v-if="scrollable" class="jui-tabs-scroll" scroll-x :show-scrollbar="false">
-    <view id="jui-tabs-list" class="jui-tabs-list" :class="[juiTabsList, variant === 'pill' ? 'jui-tabs-pill' : '']">
+    <view id="jui-tabs-list" class="jui-tabs-list" :class="[juiTabsList, variant === 'pill' ? 'jui-tabs-pill' : '']" style="flex-direction:row;width:100%;">
       <view
         v-for="(item, index) in items"
         :key="index"
         :id="'jui-tab-' + index"
         class="jui-tabs-item"
         :class="[item.disabled ? 'jui-tabs-disabled' : '', isActive(item) ? 'jui-tabs-item-active' : '', juiTabsItem]"
+        :style="itemStyle"
         @click="onSelect(item, index)"
       >
         <text class="jui-tabs-label" :class="juiTabsLabel">{{ item.label }}</text>
@@ -16,33 +17,35 @@
         ref="indicatorRef"
         class="jui-tabs-indicator"
         :class="juiTabsIndicator"
+        :style="indicatorStyle"
       />
     </view>
   </scroll-view>
-  <view v-else id="jui-tabs-list" class="jui-tabs-list" :class="[juiTabsList, variant === 'pill' ? 'jui-tabs-pill' : '']">
-    <view
-      v-for="(item, index) in items"
-      :key="index"
-      :id="'jui-tab-' + index"
-      class="jui-tabs-item"
-      :class="[item.disabled ? 'jui-tabs-disabled' : '', isActive(item) ? 'jui-tabs-item-active' : '', juiTabsItem]"
-      @click="onSelect(item, index)"
-    >
-      <text class="jui-tabs-label" :class="juiTabsLabel">{{ item.label }}</text>
+  <view v-else class="jui-tabs-root">
+    <view id="jui-tabs-list" class="jui-tabs-list" :class="[juiTabsList, variant === 'pill' ? 'jui-tabs-pill' : '']" style="flex-direction:row;width:100%;">
+      <view
+        v-for="(item, index) in items"
+        :key="index"
+        :id="'jui-tab-' + index"
+        class="jui-tabs-item"
+        :class="[item.disabled ? 'jui-tabs-disabled' : '', isActive(item) ? 'jui-tabs-item-active' : '', juiTabsItem]"
+        :style="itemStyle"
+        @click="onSelect(item, index)"
+      >
+        <text class="jui-tabs-label" :class="juiTabsLabel">{{ item.label }}</text>
+      </view>
+      <view
+        v-if="variant === 'line'"
+        ref="indicatorRef"
+        class="jui-tabs-indicator"
+        :class="juiTabsIndicator"
+        :style="indicatorStyle"
+      />
     </view>
-    <view
-      v-if="variant === 'line'"
-      ref="indicatorRef"
-      class="jui-tabs-indicator"
-      :class="juiTabsIndicator"
-    />
   </view>
 </template>
 
 <script setup lang="uts">
-import { animateIndicator } from '../../motion'
-import { useJuiConfig } from '../../composables/use-jui-config'
-
 type TabItem = {
   label: string
   value: string | number
@@ -80,10 +83,18 @@ const emit = defineEmits<{
   (e: 'change', payload: { value: string | number, index: number, item: TabItem }): void
 }>()
 
-const config = useJuiConfig()
 const indicatorRef = ref<UniElement | null>(null)
-let lastX = 0
-let lastW = 0
+// flex:1 在蒸汽小程序组件内失效，tab 用内联百分比均分
+const itemStyle = computed<string>(() => {
+  if (props.scrollable) return ''
+  const n = props.items.length > 0 ? props.items.length : 1
+  return 'width:' + (100 / n) + '%;'
+})
+// 指示器用内联 left/width 定位，替代 transform:translateX/scaleX
+// （后者在蒸汽小程序端 animate 不落位）
+const indX = ref<number>(0)
+const indW = ref<number>(0)
+const indicatorStyle = computed<string>(() => 'left:' + indX.value + 'px;width:' + indW.value + 'px;')
 
 function resolveIndex(): number {
   for (let i = 0; i < props.items.length; i++) {
@@ -113,17 +124,11 @@ function measure(index: number, callback: (x: number, w: number) => void): void 
 }
 
 function place(index: number, animate: boolean): void {
-  if (props.variant !== 'line' || indicatorRef.value == null) return
+  if (props.variant !== 'line') return
   measure(index, (x: number, w: number) => {
-    const el = indicatorRef.value!
-    const target = 'translateX(' + x + 'px) scaleX(' + w + ')'
-    if (!animate || config.motion === 'none') {
-      el.style.setProperty('transform', target)
-    } else {
-      animateIndicator(el, lastX, x, lastW, w, 200, config.motion)
-    }
-    lastX = x
-    lastW = w
+    // 直接更新内联定位（left/width），三端一致；不再依赖 transform 动画
+    indX.value = x
+    indW.value = w
   })
 }
 
@@ -169,7 +174,6 @@ defineExpose({ scrollTo })
   padding: 3px;
 }
 .jui-tabs-item {
-  flex: 1;
   align-items: center;
   justify-content: center;
   padding-top: var(--jui-space-2, 8px);
@@ -197,13 +201,9 @@ defineExpose({ scrollTo })
 }
 .jui-tabs-indicator {
   position: absolute;
-  left: 0;
   bottom: 0;
   height: 2px;
-  width: 1px;
   border-radius: 1px;
   background-color: var(--jui-tabs-indicator-color, #2F62E5);
-  transform-origin: left center;
-  will-change: transform;
 }
 </style>
