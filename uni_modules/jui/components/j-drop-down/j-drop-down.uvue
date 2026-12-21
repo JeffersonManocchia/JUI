@@ -129,6 +129,9 @@ function onSelect(opt: DropOption): void {
   closePanel()
 }
 
+// 暴露展开控制：便于外部受控调用（如自动化验证、命令式展开）
+defineExpose({ toggle, openPanel, closePanel })
+
 onUnmounted(() => {
   clearCloseTimer()
 })
