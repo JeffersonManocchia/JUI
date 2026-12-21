@@ -1,18 +1,21 @@
 <template>
   <view class="jui-progress" :class="juiProgress">
-    <view class="jui-progress-track" :class="juiProgressTrack" :style="trackStyle">
-      <view
-        ref="barRef"
-        class="jui-progress-bar"
-        :class="juiProgressBar"
-        :style="barStyle"
-      />
+    <!-- 内层横向容器：小程序蒸汽模式组件根被强制 column，横排布局下沉到内层 view -->
+    <view class="jui-progress-inner">
+      <view class="jui-progress-track" :class="juiProgressTrack" :style="trackStyle">
+        <view
+          ref="barRef"
+          class="jui-progress-bar"
+          :class="juiProgressBar"
+          :style="barStyle"
+        />
+      </view>
+      <text
+        v-if="showText"
+        class="jui-progress-text"
+        :class="juiProgressText"
+      >{{ displayText }}</text>
     </view>
-    <text
-      v-if="showText"
-      class="jui-progress-text"
-      :class="juiProgressText"
-    >{{ displayText }}</text>
   </view>
 </template>
 
@@ -112,6 +115,9 @@ onUnmounted(() => {
 
 <style>
 .jui-progress {
+  width: 100%;
+}
+.jui-progress-inner {
   flex-direction: row;
   align-items: center;
   width: 100%;

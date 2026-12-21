@@ -4,24 +4,27 @@
     class="jui-notice-bar"
     :class="[typeClass, dismissing ? 'jui-notice-bar-dismiss' : '', juiNoticeBar]"
   >
-    <text class="jui-notice-bar-icon" :class="juiNoticeBarIcon">!</text>
-    <view class="jui-notice-bar-viewport">
-      <view class="jui-notice-bar-track" :style="trackStyle">
-        <text
-          v-for="(t, i) in texts"
-          :key="i"
-          class="jui-notice-bar-text"
-          :class="juiNoticeBarText"
-          @click="onItemClick(i)"
-        >{{ t }}</text>
+    <!-- 内层横向容器：小程序蒸汽模式组件根被强制 column，横排布局下沉到内层 view -->
+    <view class="jui-notice-bar-inner">
+      <text class="jui-notice-bar-icon" :class="juiNoticeBarIcon">!</text>
+      <view class="jui-notice-bar-viewport">
+        <view class="jui-notice-bar-track" :style="trackStyle">
+          <text
+            v-for="(t, i) in texts"
+            :key="i"
+            class="jui-notice-bar-text"
+            :class="juiNoticeBarText"
+            @click="onItemClick(i)"
+          >{{ t }}</text>
+        </view>
       </view>
+      <text
+        v-if="closable"
+        class="jui-notice-bar-close"
+        :class="juiNoticeBarClose"
+        @click="onClose"
+      >×</text>
     </view>
-    <text
-      v-if="closable"
-      class="jui-notice-bar-close"
-      :class="juiNoticeBarClose"
-      @click="onClose"
-    >×</text>
   </view>
 </template>
 
@@ -121,8 +124,6 @@ onUnmounted(() => {
 
 <style>
 .jui-notice-bar {
-  flex-direction: row;
-  align-items: center;
   height: 40px;
   padding-left: var(--jui-space-3, 12px);
   padding-right: var(--jui-space-3, 12px);
@@ -132,6 +133,12 @@ onUnmounted(() => {
   transition-property: opacity, transform;
   transition-duration: 200ms;
   transition-timing-function: var(--jui-ease-decelerate, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.jui-notice-bar-inner {
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  height: 100%;
 }
 .jui-notice-bar-dismiss {
   opacity: 0;
